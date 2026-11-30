@@ -330,61 +330,71 @@ function connectShopify() {
     // START FREE TRIAL
     // ==========================================
 
-    async function startTrial() {
+async function startTrial() {
+    console.log("Start free trial clicked");
 
-        console.log(
-            "Start free trial clicked"
-        );
-
-        if (!shop) {
-
-            alert(
-                "Please connect your Shopify store first."
-            );
-
-            return;
-
-        }
-
-        if (trialButton) {
-
-            trialButton.disabled = true;
-
-            trialButton.innerText =
-                "Opening Shopify Billing...";
-
-        }
-
-        try {
-
-            window.open(
-    `/billing/upgrade?shop=${encodeURIComponent(shop)}`,
-    "_top"
-);
-        } catch (error) {
-
-            console.error(
-                "Billing error:",
-                error
-            );
-
-            if (trialButton) {
-
-                trialButton.disabled = false;
-
-                trialButton.innerText =
-                    "🚀 Start 7-Day Free Trial";
-
-            }
-
-            alert(
-                "Unable to open Shopify Billing."
-            );
-
-        }
-
+    if (!shop) {
+        alert("Please connect your Shopify store first.");
+        return;
     }
 
+    if (trialButton) {
+        trialButton.disabled = true;
+        trialButton.innerText = "Opening Shopify Billing...";
+    }
+
+    try {
+        const response = await fetch("/billing/upgrade", {
+            method: "POST"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(
+                data.error || "Unable to open Shopify Billing."
+            );
+        }
+
+        // The merchant already has an active subscription.
+        if (data.alreadySubscribed) {
+            if (subscriptionElement) {
+                subscriptionElement.innerHTML =
+                    "🟢 Auditly Pro subscription active";
+            }
+
+            if (trialButton) {
+                trialButton.style.display = "none";
+            }
+
+            return;
+        }
+
+        // Open Shopify's official hosted pricing page.
+        if (!data.pricingUrl) {
+            throw new Error(
+                "Shopify did not provide a pricing page address."
+            );
+        }
+
+        window.open(data.pricingUrl, "_top");
+
+    } catch (error) {
+        console.error("Billing error:", error);
+
+        alert(
+            error.message ||
+            "Unable to open Shopify Billing."
+        );
+
+        if (trialButton) {
+            trialButton.disabled = false;
+            trialButton.innerText = "🚀 Start 7-Day Free Trial";
+        }
+    }
+}
+    
+    
     // ==========================================
     // RENDER FINDINGS
     // ==========================================
