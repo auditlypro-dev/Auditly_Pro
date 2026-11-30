@@ -1,22 +1,19 @@
+
 const express = require("express");
-
-console.log("🔥 USING FINAL SUPABASE API FILE");
-
 const router = express.Router();
 
-const { createClient } =
-    require("@supabase/supabase-js");
+const { createClient } = require("@supabase/supabase-js");
+const { runAudit } = require("../services/audit");
+const { requireShopifyAuth } = require("../services/shopify-auth");
 
-const {
-    runAudit
-} = require("../services/audit");
-
+console.log("🔐 AUDITLY PRO SECURED API FILE");
 
 // ==================================================
-// ENVIRONMENT VARIABLES
+// CONFIGURATION
 // ==================================================
 
-const SHOPIFY_API_VERSION = "2026-07";
+const SHOPIFY_API_VERSION =
+    process.env.SHOPIFY_API_VERSION || "2026-07";
 
 const SHOPIFY_API_KEY =
     process.env.SHOPIFY_API_KEY;
@@ -30,1147 +27,485 @@ const SUPABASE_URL =
 const SUPABASE_SERVICE_ROLE_KEY =
     process.env.SUPABASE_SERVICE_ROLE_KEY;
 
+if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error("Auditly Pro database settings are missing.");
+}
+
+if (!SHOPIFY_API_KEY || !SHOPIFY_API_SECRET) {
+    throw new Error("Shopify app security settings are missing.");
+}
+
+const supabase = createClient(
+    SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY
+);
 
 // ==================================================
-// SUPABASE SERVER CLIENT
+// TOKEN REFRESH LOCK
 // ==================================================
 
-const supabase =
-    createClient(
-        SUPABASE_URL,
-        SUPABASE_SERVICE_ROLE_KEY
-    );
-
+const refreshLocks = new Map();
 
 // ==================================================
-// REFRESH TOKEN LOCK
-// ==================================================
-
-const refreshLocks =
-    new Map();
-
-
-// ==================================================
-// FIND SHOP
+// FIND THE VERIFIED SHOP
 // ==================================================
 
 async function getShopRecord(shop) {
-
-    const {
-        data,
-        error
-    } = await supabase
+    const { data, error } = await supabase
         .from("shops")
         .select("*")
         .eq("shop", shop)
         .limit(1);
 
-
     if (error) {
-
-        throw new Error(
-            `Supabase shop lookup failed: ${error.message}`
-        );
-
+        console.error("Supabase shop lookup failed:", error.message);
+        throw new Error("Unable to look up the Shopify store.");
     }
 
-
-    if (
-        !data ||
-        data.length === 0
-    ) {
-
+    if (!data || data.length === 0) {
         return null;
-
     }
-
 
     return data[0];
-
 }
 
-
 // ==================================================
-// REFRESH SHOPIFY TOKEN
+// REFRESH SHOPIFY ACCESS TOKEN
 // ==================================================
 
-async function refreshShopifyToken(
-    shop,
-    shopRecord
-) {
-
-    if (
-        refreshLocks.has(shop)
-    ) {
-
+async function refreshShopifyToken(shop, shopRecord) {
+    if (refreshLocks.has(shop)) {
         return await refreshLocks.get(shop);
-
     }
 
+    const refreshPromise = (async () => {
+        if (!shopRecord.refresh_token) {
+            throw new Error("No Shopify refresh token is stored.");
+        }
 
-    const refreshPromise =
-        (async () => {
-
-            console.log(
-                "🔄 Refreshing Shopify access token for:",
-                shop
-            );
-
-
-            if (
-                !shopRecord.refresh_token
-            ) {
-
-                throw new Error(
-                    "No Shopify refresh token is stored for this shop."
-                );
-
+        const response = await fetch(
+            `https://${shop}/admin/oauth/access_token`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Accept": "application/json"
+                },
+                body: new URLSearchParams({
+                    client_id: SHOPIFY_API_KEY,
+                    client_secret: SHOPIFY_API_SECRET,
+                    grant_type: "refresh_token",
+                    refresh_token: shopRecord.refresh_token
+                }).toString()
             }
+        );
 
+        const tokenData = await response.json();
 
-            const response =
-                await fetch(
-                    `https://${shop}/admin/oauth/access_token`,
-                    {
+        if (!response.ok || !tokenData.access_token || !tokenData.refresh_token) {
+            console.error("Shopify token refresh failed:", tokenData);
+            throw new Error("Shopify could not refresh the store connection.");
+        }
 
-                        method: "POST",
+        const now = Date.now();
+        const expiresIn = Number(tokenData.expires_in);
 
-                        headers: {
+        if (!Number.isFinite(expiresIn) || expiresIn <= 0) {
+            throw new Error("Shopify returned an invalid token expiration.");
+        }
 
-                            "Content-Type":
-                                "application/x-www-form-urlencoded",
+        const expiresAt = new Date(
+            now + expiresIn * 1000
+        ).toISOString();
 
-                            "Accept":
-                                "application/json"
-
-                        },
-
-                        body:
-                            new URLSearchParams({
-
-                                client_id:
-                                    SHOPIFY_API_KEY,
-
-                                client_secret:
-                                    SHOPIFY_API_SECRET,
-
-                                grant_type:
-                                    "refresh_token",
-
-                                refresh_token:
-                                    shopRecord.refresh_token
-
-                            }).toString()
-
-                    }
-                );
-
-
-            const tokenData =
-                await response.json();
-
-
-            if (
-                !response.ok
-            ) {
-
-                console.error(
-                    "❌ Shopify token refresh failed:",
-                    tokenData
-                );
-
-                throw new Error(
-                    tokenData.error_description ||
-                    tokenData.error ||
-                    "Shopify token refresh failed"
-                );
-
-            }
-
-
-            if (
-                !tokenData.access_token
-            ) {
-
-                throw new Error(
-                    "Shopify did not return a new access token."
-                );
-
-            }
-
-
-            if (
-                !tokenData.refresh_token
-            ) {
-
-                throw new Error(
-                    "Shopify did not return a new refresh token."
-                );
-
-            }
-
-
-            const now =
-                Date.now();
-
-
-            const expiresAt =
-                new Date(
+        const refreshTokenExpiresAt =
+            tokenData.refresh_token_expires_in
+                ? new Date(
                     now +
-                    (
-                        tokenData.expires_in *
-                        1000
-                    )
-                ).toISOString();
+                    Number(tokenData.refresh_token_expires_in) * 1000
+                ).toISOString()
+                : shopRecord.refresh_token_expires_at;
 
+        const { error } = await supabase
+            .from("shops")
+            .update({
+                access_token: tokenData.access_token,
+                refresh_token: tokenData.refresh_token,
+                expires_at: expiresAt,
+                refresh_token_expires_at: refreshTokenExpiresAt,
+                updated_at: new Date().toISOString()
+            })
+            .eq("shop", shop);
 
-            const refreshTokenExpiresAt =
-                tokenData.refresh_token_expires_in
-                    ? new Date(
-                        now +
-                        (
-                            tokenData.refresh_token_expires_in *
-                            1000
-                        )
-                    ).toISOString()
-                    : shopRecord.refresh_token_expires_at;
+        if (error) {
+            console.error("Unable to save refreshed token:", error.message);
+            throw new Error("Unable to save the refreshed Shopify connection.");
+        }
 
+        console.log("Shopify access token refreshed.");
 
-            const {
-                error
-            } = await supabase
-                .from("shops")
-                .update({
+        return tokenData.access_token;
+    })();
 
-                    access_token:
-                        tokenData.access_token,
-
-                    refresh_token:
-                        tokenData.refresh_token,
-
-                    expires_at:
-                        expiresAt,
-
-                    refresh_token_expires_at:
-                        refreshTokenExpiresAt,
-
-                    updated_at:
-                        new Date().toISOString()
-
-                })
-                .eq(
-                    "shop",
-                    shop
-                );
-
-
-            if (error) {
-
-                throw new Error(
-                    `Unable to save refreshed Shopify tokens: ${error.message}`
-                );
-
-            }
-
-
-            console.log(
-                "✅ Shopify token refreshed successfully"
-            );
-
-
-            return {
-
-                access_token:
-                    tokenData.access_token,
-
-                refresh_token:
-                    tokenData.refresh_token,
-
-                expires_at:
-                    expiresAt,
-
-                refresh_token_expires_at:
-                    refreshTokenExpiresAt
-
-            };
-
-        })();
-
-
-    refreshLocks.set(
-        shop,
-        refreshPromise
-    );
-
+    refreshLocks.set(shop, refreshPromise);
 
     try {
-
         return await refreshPromise;
-
     } finally {
-
         refreshLocks.delete(shop);
-
     }
-
 }
 
-
 // ==================================================
-// GET VALID SHOPIFY ACCESS TOKEN
+// GET A VALID SHOPIFY ACCESS TOKEN
 // ==================================================
 
-async function getValidAccessToken(
-    shop,
-    shopRecord
-) {
-
-    if (
-        !shopRecord.access_token
-    ) {
-
-        throw new Error(
-            "No Shopify access token is stored for this shop."
-        );
-
+async function getValidAccessToken(shop, shopRecord) {
+    if (!shopRecord || !shopRecord.access_token) {
+        throw new Error("No Shopify access token is stored.");
     }
 
-
-    if (
-        !shopRecord.expires_at
-    ) {
-
-        throw new Error(
-            "This shop does not have an expiring Shopify token. Reinstall the app."
-        );
-
+    if (!shopRecord.expires_at) {
+        throw new Error("The Shopify token expiration is missing. Reconnect the app.");
     }
 
+    const expirationTime = new Date(shopRecord.expires_at).getTime();
 
-    const expirationTime =
-        new Date(
-            shopRecord.expires_at
-        ).getTime();
+    if (!Number.isFinite(expirationTime)) {
+        throw new Error("The Shopify token expiration is invalid.");
+    }
 
+    const refreshBuffer = 5 * 60 * 1000;
 
-    const currentTime =
-        Date.now();
-
-
-    // Refresh 5 minutes before expiration.
-    const refreshBuffer =
-        5 * 60 * 1000;
-
-
-    if (
-        currentTime <
-        (
-            expirationTime -
-            refreshBuffer
-        )
-    ) {
-
+    if (Date.now() < expirationTime - refreshBuffer) {
         return shopRecord.access_token;
-
     }
 
-
-    console.log(
-        "⏰ Shopify access token is expired or nearly expired."
-    );
-
-
-    const refreshed =
-        await refreshShopifyToken(
-            shop,
-            shopRecord
-        );
-
-
-    return refreshed.access_token;
-
+    return await refreshShopifyToken(shop, shopRecord);
 }
-
 
 // ==================================================
 // SHOPIFY GRAPHQL REQUEST
 // ==================================================
 
-async function shopifyGraphQL(
-    shop,
-    accessToken,
-    query,
-    variables = {}
-) {
+async function shopifyGraphQL(shop, accessToken, query, variables = {}) {
+    const response = await fetch(
+        `https://${shop}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-Shopify-Access-Token": accessToken
+            },
+            body: JSON.stringify({
+                query,
+                variables
+            })
+        }
+    );
 
-    const response =
-        await fetch(
-            `https://${shop}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`,
-            {
+    const data = await response.json();
 
-                method: "POST",
-
-                headers: {
-
-                    "Content-Type":
-                        "application/json",
-
-                    "X-Shopify-Access-Token":
-                        accessToken
-
-                },
-
-                body:
-                    JSON.stringify({
-
-                        query,
-
-                        variables
-
-                    })
-
-            }
-        );
-
-
-    const data =
-        await response.json();
-
-
-    if (
-        !response.ok
-    ) {
-
-        throw new Error(
-            `Shopify GraphQL HTTP error: ${response.status}`
-        );
-
+    if (!response.ok) {
+        console.error("Shopify GraphQL HTTP error:", response.status);
+        throw new Error("Shopify could not complete the store request.");
     }
 
-
-    if (
-        data.errors
-    ) {
-
-        console.error(
-            "❌ Shopify GraphQL errors:",
-            data.errors
-        );
-
-        throw new Error(
-            data.errors
-                .map(
-                    error =>
-                        error.message
-                )
-                .join("; ")
-        );
-
+    if (data.errors) {
+        console.error("Shopify GraphQL errors:", data.errors);
+        throw new Error("Shopify returned an error while processing the request.");
     }
-
 
     return data;
-
 }
-
 
 // ==================================================
 // STORE INFORMATION
-// GET /api/store?shop=...
+// GET /api/store
 // ==================================================
 
 router.get(
     "/store",
+    requireShopifyAuth,
     async (req, res) => {
-
         try {
-
-            const shop =
-                req.query.shop;
-
-
-            if (!shop) {
-
-                return res
-                    .status(400)
-                    .json({
-
-                        error:
-                            "Missing shop parameter"
-
-                    });
-
-            }
-
-
-            console.log(
-                "🔎 Looking up shop in Supabase:",
-                shop
-            );
-
-
-            const shopRecord =
-                await getShopRecord(
-                    shop
-                );
-
+            const shop = req.shopifyShop;
+            const shopRecord = await getShopRecord(shop);
 
             if (!shopRecord) {
-
-                return res
-                    .status(404)
-                    .json({
-
-                        error:
-                            "Shop not found",
-
-                        shop
-
-                    });
-
+                return res.status(404).json({
+                    success: false,
+                    error: "Shop not found. Connect Shopify first."
+                });
             }
 
-
-            console.log(
-                "✅ Shop found in Supabase"
+            const accessToken = await getValidAccessToken(
+                shop,
+                shopRecord
             );
-
-
-            const accessToken =
-                await getValidAccessToken(
-                    shop,
-                    shopRecord
-                );
-
-
-            console.log(
-                "🔑 Valid Shopify access token ready"
-            );
-
 
             const query = `
-
                 query {
-
                     shop {
-
                         id
                         name
                         email
                         myshopifyDomain
-
                         primaryDomain {
-
                             host
                             url
-
                         }
-
                         currencyCode
-
                         timezoneAbbreviation
-
                     }
-
                 }
-
             `;
 
-
-            const shopifyData =
-                await shopifyGraphQL(
-                    shop,
-                    accessToken,
-                    query
-                );
-
-
-            const store =
-                shopifyData.data.shop;
-
-
-            console.log(
-                "✅ Shopify store data received"
+            const shopifyData = await shopifyGraphQL(
+                shop,
+                accessToken,
+                query
             );
 
-
-            res.json({
-
+            return res.json({
                 success: true,
-
-                shop: store
-
+                shop: shopifyData.data.shop
             });
 
-
         } catch (error) {
+            console.error("Store information error:", error);
 
-            console.error(
-                "❌ Shopify API Error:",
-                error.message
-            );
-
-
-            res
-                .status(500)
-                .json({
-
-                    success: false,
-
-                    error:
-                        "Unable to retrieve Shopify store data",
-
-                    details:
-                        error.message
-
-                });
-
+            return res.status(500).json({
+                success: false,
+                error: "Unable to retrieve Shopify store information."
+            });
         }
-
     }
 );
 
-
 // ==================================================
 // RUN STORE AUDIT
-// POST /api/audit?shop=...
+// POST /api/audit
 // ==================================================
 
 router.post(
     "/audit",
+    requireShopifyAuth,
     async (req, res) => {
-
         try {
+            const shop = req.shopifyShop;
+            console.log("Starting authenticated audit for:", shop);
 
-            const shop =
-                req.query.shop ||
-                req.body?.shop;
-
-
-            if (!shop) {
-
-                return res
-                    .status(400)
-                    .json({
-
-                        success: false,
-
-                        error:
-                            "Missing shop parameter"
-
-                    });
-
-            }
-
-
-            console.log(
-                "🔎 Starting audit for:",
-                shop
-            );
-
-
-            // ------------------------------------------
-            // Find shop
-            // ------------------------------------------
-
-            const shopRecord =
-                await getShopRecord(
-                    shop
-                );
-
+            const shopRecord = await getShopRecord(shop);
 
             if (!shopRecord) {
-
-                return res
-                    .status(404)
-                    .json({
-
-                        success: false,
-
-                        error:
-                            "Shop not found",
-
-                        shop
-
-                    });
-
+                return res.status(404).json({
+                    success: false,
+                    error: "Shop not found. Connect Shopify first."
+                });
             }
 
-
-            // ------------------------------------------
-            // Get valid token
-            // ------------------------------------------
-
-            const accessToken =
-                await getValidAccessToken(
-                    shop,
-                    shopRecord
-                );
-
-
-            console.log(
-                "🔑 Valid token ready for audit"
+            const accessToken = await getValidAccessToken(
+                shop,
+                shopRecord
             );
 
-
-            // ------------------------------------------
-            // Run audit engine
-            // ------------------------------------------
-
-            const audit =
-                await runAudit(
-                    shop,
-                    accessToken
-                );
-
-
-            console.log(
-                "🎉 AUDIT COMPLETED:",
-                shop
+            const audit = await runAudit(
+                shop,
+                accessToken
             );
 
+            console.log("Store audit completed:", shop);
 
-            res.json(
-                audit
-            );
-
+            return res.json(audit);
 
         } catch (error) {
+            console.error("Audit error:", error);
 
-            console.error(
-                "❌ AUDIT ERROR:",
-                error
-            );
-
-
-            res
-                .status(500)
-                .json({
-
-                    success: false,
-
-                    error:
-                        "Unable to complete store audit",
-
-                    details:
-                        error.message
-
-                });
-
+            return res.status(500).json({
+                success: false,
+                error: "Unable to complete the store audit."
+            });
         }
-
     }
 );
+
 // ==================================================
 // SHOPIFY GRANTED SCOPES
-// GET /api/shopify/scopes?shop=...
+// GET /api/shopify/scopes
 // ==================================================
 
 router.get(
     "/shopify/scopes",
+    requireShopifyAuth,
     async (req, res) => {
-
         try {
-
-            const shop =
-                req.query.shop;
-
-
-            if (!shop) {
-
-                return res
-                    .status(400)
-                    .json({
-
-                        success: false,
-
-                        error:
-                            "Missing shop parameter"
-
-                    });
-
-            }
-
-
-            console.log(
-                "🔐 Checking Shopify granted scopes for:",
-                shop
-            );
-
-
-            // ------------------------------------------
-            // Find shop in Supabase
-            // ------------------------------------------
-
-            const shopRecord =
-                await getShopRecord(
-                    shop
-                );
-
+            const shop = req.shopifyShop;
+            const shopRecord = await getShopRecord(shop);
 
             if (!shopRecord) {
-
-                return res
-                    .status(404)
-                    .json({
-
-                        success: false,
-
-                        error:
-                            "Shop not found",
-
-                        shop
-
-                    });
-
+                return res.status(404).json({
+                    success: false,
+                    error: "Shop not found. Connect Shopify first."
+                });
             }
 
-
-            // ------------------------------------------
-            // Get valid access token
-            // ------------------------------------------
-
-            const accessToken =
-                await getValidAccessToken(
-                    shop,
-                    shopRecord
-                );
-
-
-            // ------------------------------------------
-            // Ask Shopify for granted scopes
-            // ------------------------------------------
+            const accessToken = await getValidAccessToken(
+                shop,
+                shopRecord
+            );
 
             const query = `
-
                 query {
-
                     currentAppInstallation {
-
                         accessScopes {
-
                             handle
                             description
-
                         }
-
                     }
-
                 }
-
             `;
 
-
-            const shopifyData =
-                await shopifyGraphQL(
-                    shop,
-                    accessToken,
-                    query
-                );
-
+            const shopifyData = await shopifyGraphQL(
+                shop,
+                accessToken,
+                query
+            );
 
             const accessScopes =
-                shopifyData
-                    .data
-                    ?.currentAppInstallation
-                    ?.accessScopes || [];
+                shopifyData.data?.currentAppInstallation?.accessScopes || [];
 
-
-            const scopeHandles =
-                accessScopes.map(
-                    scope =>
-                        scope.handle
-                );
-
-
-            const hasLegalPolicyAccess =
-                scopeHandles.includes(
-                    "read_legal_policies"
-                );
-
-
-            console.log(
-                "🔐 Shopify granted scopes:",
-                scopeHandles
+            const scopeHandles = accessScopes.map(
+                scope => scope.handle
             );
-
-
-            console.log(
-                "📜 read_legal_policies:",
-                hasLegalPolicyAccess
-                    ? "YES"
-                    : "NO"
-            );
-
-
-            // ------------------------------------------
-            // Return diagnostic result
-            // ------------------------------------------
 
             return res.json({
-
                 success: true,
-
                 shop,
-
-                readLegalPolicies:
-                    hasLegalPolicyAccess,
-
-                totalScopes:
-                    accessScopes.length,
-
-                scopes:
-                    accessScopes
-
+                readLegalPolicies: scopeHandles.includes(
+                    "read_legal_policies"
+                ),
+                totalScopes: accessScopes.length,
+                scopes: accessScopes
             });
 
-
         } catch (error) {
+            console.error("Shopify scope check failed:", error);
 
-            console.error(
-                "❌ Shopify scope check failed:",
-                error
-            );
-
-
-            return res
-                .status(500)
-                .json({
-
-                    success: false,
-
-                    error:
-                        "Unable to retrieve Shopify granted scopes",
-
-                    details:
-                        error.message
-
-                });
-
+            return res.status(500).json({
+                success: false,
+                error: "Unable to retrieve Shopify granted scopes."
+            });
         }
-
     }
 );
 
 // ==================================================
-// DEBUG
+// DEBUG - CURRENT VERIFIED SHOP ONLY
 // GET /api/debug
 // ==================================================
 
 router.get(
     "/debug",
+    requireShopifyAuth,
     async (req, res) => {
-
         try {
+            const shop = req.shopifyShop;
+            const shopRecord = await getShopRecord(shop);
 
-            const {
-                data,
-                error
-            } = await supabase
-                .from("shops")
-                .select(
-                    "shop, installed_at, updated_at, expires_at, refresh_token_expires_at"
-                );
-
-
-            if (error) {
-
-                return res
-                    .status(500)
-                    .json({
-
-                        success: false,
-
-                        error:
-                            "Supabase lookup failed",
-
-                        details:
-                            error.message
-
-                    });
-
+            if (!shopRecord) {
+                return res.status(404).json({
+                    success: false,
+                    error: "Shop not found."
+                });
             }
 
-
-            res.json({
-
+            return res.json({
                 success: true,
-
-                shops: data
-
+                shop: {
+                    shop: shopRecord.shop,
+                    installed_at: shopRecord.installed_at,
+                    updated_at: shopRecord.updated_at,
+                    expires_at: shopRecord.expires_at,
+                    refresh_token_expires_at:
+                        shopRecord.refresh_token_expires_at
+                }
             });
 
-
         } catch (error) {
+            console.error("Debug request failed:", error);
 
-            console.error(
-                "❌ Debug error:",
-                error
-            );
-
-
-            res
-                .status(500)
-                .json({
-
-                    success: false,
-
-                    error:
-                        "Debug request failed",
-
-                    details:
-                        error.message
-
-                });
-
+            return res.status(500).json({
+                success: false,
+                error: "Unable to retrieve store diagnostics."
+            });
         }
-
     }
 );
 
 // ==================================================
 // SHOPIFY CONNECTION STATUS
-// GET /api/shop-status?shop=...
+// GET /api/shop-status
 // ==================================================
 
 router.get(
     "/shop-status",
+    requireShopifyAuth,
     async (req, res) => {
-
         try {
-
-            const shop =
-                req.query.shop;
-
-            if (!shop) {
-
-                return res
-                    .status(400)
-                    .json({
-
-                        connected: false,
-
-                        error:
-                            "Missing shop parameter"
-
-                    });
-
-            }
-
-            console.log(
-                "🔎 Checking Shopify connection for:",
-                shop
-            );
-
-            const shopRecord =
-                await getShopRecord(
-                    shop
-                );
+            const shop = req.shopifyShop;
+            const shopRecord = await getShopRecord(shop);
 
             if (!shopRecord) {
-
-                return res
-                    .status(404)
-                    .json({
-
-                        connected: false,
-
-                        shop,
-
-                        error:
-                            "Shop not found"
-
-                    });
-
+                return res.status(404).json({
+                    connected: false,
+                    success: false,
+                    error: "Shop not found. Connect Shopify first."
+                });
             }
 
-            const accessToken =
-                await getValidAccessToken(
-                    shop,
-                    shopRecord
-                );
-
-            if (!accessToken) {
-
-                return res
-                    .status(401)
-                    .json({
-
-                        connected: false,
-
-                        shop,
-
-                        error:
-                            "No valid Shopify access token"
-
-                    });
-
-            }
+            await getValidAccessToken(
+                shop,
+                shopRecord
+            );
 
             return res.json({
-
                 connected: true,
-
                 success: true,
-
                 shop
-
             });
 
         } catch (error) {
+            console.error("Shopify connection check failed:", error);
 
-            console.error(
-                "❌ Shopify connection check failed:",
-                error.message
-            );
-
-            return res
-                .status(500)
-                .json({
-
-                    connected: false,
-
-                    success: false,
-
-                    error:
-                        "Unable to verify Shopify connection",
-
-                    details:
-                        error.message
-
-                });
-
+            return res.status(500).json({
+                connected: false,
+                success: false,
+                error: "Unable to verify the Shopify connection."
+            });
         }
-
     }
 );
+
 // ==================================================
-// API TEST
+// API HEALTH CHECK
 // GET /api/test
+//
+// Public health check. Does not reveal store information.
 // ==================================================
 
 router.get(
     "/test",
     (req, res) => {
-
-        res.json({
-
+        return res.json({
             success: true,
-
-            message:
-                "Auditly Pro API is working",
-
-            architecture:
-                "Supabase → Shopify API",
-
-            shopifyApiVersion:
-                SHOPIFY_API_VERSION
-
+            message: "Auditly Pro API is working",
+            architecture: "Supabase → Shopify API",
+            shopifyApiVersion: SHOPIFY_API_VERSION
         });
-
     }
 );
-
 
 // ==================================================
 // EXPORT
