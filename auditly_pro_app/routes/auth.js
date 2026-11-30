@@ -1,19 +1,20 @@
+
 // ==========================================
-// Auditly Pro v2 - Shopify Authentication
+// Auditly Pro - Secure Shopify Authentication
 // ==========================================
 
 const express = require("express");
 const router = express.Router();
-
 const crypto = require("crypto");
-const jwt = require("jsonwebtoken");
 
 const {
     saveShop
 } = require("../services/supabase");
 
-console.log("🔥 USING EXPIRING TOKEN AUTH FILE");
-console.log("🔥 AUTH ROUTER LOADED");
+const {
+    verifyShopifySession,
+    isValidShop
+} = require("../services/shopify-auth");
 
 // ==========================================
 // ENVIRONMENT VARIABLES
@@ -26,1322 +27,525 @@ const SHOPIFY_API_SECRET =
     process.env.SHOPIFY_API_SECRET;
 
 const HOST =
-    process.env.HOST;
+    (process.env.HOST || "").replace(/\/+$/, "");
 
 const SCOPES =
     process.env.SCOPES;
 
 // ==========================================
-// Temporary OAuth State Storage
+// TEMPORARY OAUTH STATE STORAGE
 // ==========================================
 
 const oauthStates = new Map();
 
 // ==========================================
-// Validate Shopify Shop Domain
+// VERIFY SHOPIFY OAUTH CALLBACK HMAC
 // ==========================================
 
-function isValidShop(shop) {
+function verifyOAuthHmac(queryString) {
+    const params = new URLSearchParams(queryString);
+    const receivedHmac = params.get("hmac");
 
-    if (!shop) {
+    if (
+        !receivedHmac ||
+        !/^[a-f0-9]{64}$/i.test(receivedHmac)
+    ) {
         return false;
     }
 
-    return /^[a-zA-Z0-9][a-zA-Z0-9-]*\.myshopify\.com$/i
-        .test(shop);
+    const entries = Array.from(params.entries());
 
+    // Reject duplicate parameters.
+    const keys = entries.map(([key]) => key);
+
+    if (new Set(keys).size !== keys.length) {
+        return false;
+    }
+
+    const message = entries
+        .filter(([key]) => key !== "hmac")
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, value]) => `${key}=${value}`)
+        .join("&");
+
+    const calculatedHmac = crypto
+        .createHmac("sha256", SHOPIFY_API_SECRET)
+        .update(message)
+        .digest("hex");
+
+    const received = Buffer.from(receivedHmac, "hex");
+    const calculated = Buffer.from(calculatedHmac, "hex");
+
+    return (
+        received.length === calculated.length &&
+        crypto.timingSafeEqual(received, calculated)
+    );
 }
 
 // ==========================================
-// Test Route
+// VERIFY OAUTH CALLBACK TIMESTAMP
+// ==========================================
+
+function isRecentTimestamp(timestamp) {
+    if (!/^\d+$/.test(String(timestamp || ""))) {
+        return false;
+    }
+
+    const requestTime = Number(timestamp);
+    const currentTime = Math.floor(Date.now() / 1000);
+
+    return (
+        Number.isSafeInteger(requestTime) &&
+        Math.abs(currentTime - requestTime) <= 300
+    );
+}
+
+// ==========================================
+// CHECK REQUIRED CONFIGURATION
+// ==========================================
+
+function hasShopifyConfiguration() {
+    return !!(
+        SHOPIFY_API_KEY &&
+        SHOPIFY_API_SECRET &&
+        HOST &&
+        SCOPES
+    );
+}
+
+// ==========================================
+// CALCULATE TOKEN EXPIRATION
+// ==========================================
+
+function getTokenExpiration(tokenData) {
+    const expiresIn = Number(tokenData.expires_in);
+
+    if (
+        !Number.isFinite(expiresIn) ||
+        expiresIn <= 0
+    ) {
+        throw new Error("Invalid access token expiration.");
+    }
+
+    const now = Date.now();
+
+    const expiresAt = new Date(
+        now + expiresIn * 1000
+    ).toISOString();
+
+    let refreshTokenExpiresAt = null;
+
+    if (tokenData.refresh_token_expires_in != null) {
+        const refreshExpiresIn =
+            Number(tokenData.refresh_token_expires_in);
+
+        if (
+            !Number.isFinite(refreshExpiresIn) ||
+            refreshExpiresIn <= 0
+        ) {
+            throw new Error("Invalid refresh token expiration.");
+        }
+
+        refreshTokenExpiresAt = new Date(
+            now + refreshExpiresIn * 1000
+        ).toISOString();
+    }
+
+    return {
+        expiresAt,
+        refreshTokenExpiresAt
+    };
+}
+
+// ==========================================
+// TEST ROUTE
 // ==========================================
 
 router.get("/hello", (req, res) => {
-
-    res.send(
-        "HELLO FROM EXPIRING TOKEN AUTH FILE"
-    );
-
+    res.send("HELLO FROM AUDITLY PRO AUTHENTICATION");
 });
 
 // ==========================================
-// Shopify Install Route
+// SHOPIFY INSTALL ROUTE
 // GET /auth/install?shop=store.myshopify.com
 // ==========================================
 
 router.get("/install", (req, res) => {
-
-    const shop =
-        String(req.query.shop || "")
-            .trim()
-            .toLowerCase();
-
-    // ======================================
-    // Validate Shop
-    // ======================================
+    const shop = String(req.query.shop || "")
+        .trim()
+        .toLowerCase();
 
     if (!isValidShop(shop)) {
-
-        console.error(
-            "❌ INVALID SHOP:",
-            shop
+        return res.status(400).send(
+            "Invalid Shopify shop name."
         );
-
-        return res
-            .status(400)
-            .send(
-                "Invalid Shopify shop name."
-            );
-
     }
 
-    // ======================================
-    // Validate Environment Variables
-    // ======================================
-
-    if (
-        !SHOPIFY_API_KEY ||
-        !SHOPIFY_API_SECRET ||
-        !HOST ||
-        !SCOPES
-    ) {
-
+    if (!hasShopifyConfiguration()) {
         console.error(
-            "❌ Missing Shopify environment variables."
+            "Shopify authentication configuration is missing."
         );
 
-        return res
-            .status(500)
-            .send(
-                "Auditly Pro is missing required Shopify configuration."
-            );
-
+        return res.status(500).send(
+            "Auditly Pro is missing required Shopify configuration."
+        );
     }
 
-    // ======================================
-    // Create Secure OAuth State
-    // ======================================
-
-    const state =
-        crypto
-            .randomBytes(32)
-            .toString("hex");
+    const state = crypto
+        .randomBytes(32)
+        .toString("hex");
 
     oauthStates.set(state, {
-
-        shop:
-            shop,
-
-        created:
-            Date.now()
-
+        shop,
+        created: Date.now()
     });
 
-    // ======================================
-    // Remove Old OAuth States
-    // ======================================
+    const tenMinutes = 10 * 60 * 1000;
 
-    const tenMinutes =
-        10 * 60 * 1000;
-
-    for (
-        const [
-            savedState,
-            stateData
-        ] of oauthStates.entries()
-    ) {
-
-        if (
-            Date.now() -
-            stateData.created >
-            tenMinutes
-        ) {
-
-            oauthStates.delete(
-                savedState
-            );
-
+    for (const [savedState, stateData] of oauthStates.entries()) {
+        if (Date.now() - stateData.created > tenMinutes) {
+            oauthStates.delete(savedState);
         }
-
     }
-
-    // ======================================
-    // OAuth Callback URL
-    // ======================================
 
     const redirectUri =
         `${HOST}/auth/callback`;
 
-    // ======================================
-    // Create Shopify Authorization URL
-    // ======================================
-
-    /*
-     * IMPORTANT:
-     *
-     * We intentionally do NOT use:
-     *
-     * grant_options[]=per-user
-     *
-     * Auditly Pro needs offline access because
-     * the server needs to access the merchant's
-     * Shopify store after the merchant leaves
-     * the app.
-     *
-     * expiring=1 is added during the token
-     * exchange below.
-     */
-
     const installUrl =
         `https://${shop}/admin/oauth/authorize` +
-        `?client_id=${encodeURIComponent(
-            SHOPIFY_API_KEY
-        )}` +
-        `&scope=${encodeURIComponent(
-            SCOPES
-        )}` +
-        `&redirect_uri=${encodeURIComponent(
-            redirectUri
-        )}` +
-        `&state=${encodeURIComponent(
-            state
-        )}`;
+        `?client_id=${encodeURIComponent(SHOPIFY_API_KEY)}` +
+        `&scope=${encodeURIComponent(SCOPES)}` +
+        `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+        `&state=${encodeURIComponent(state)}`;
 
     console.log(
-        "SHOPIFY INSTALL URL CREATED FOR:",
+        "Shopify installation started for:",
         shop
     );
 
-    res.redirect(
-        installUrl
-    );
-
+    return res.redirect(installUrl);
 });
 
 // ==========================================
-// Shopify OAuth Callback
+// SHOPIFY OAUTH CALLBACK
 // GET /auth/callback
 // ==========================================
 
-router.get(
-    "/callback",
-    async (req, res) => {
+router.get("/callback", async (req, res) => {
+    const shop = String(req.query.shop || "")
+        .trim()
+        .toLowerCase();
 
-        const shop =
-            String(req.query.shop || "")
-                .trim()
-                .toLowerCase();
+    const code = String(req.query.code || "").trim();
+    const state = String(req.query.state || "").trim();
+    const timestamp = req.query.timestamp;
 
-        const code =
-            String(req.query.code || "")
-                .trim();
+    if (
+        !shop ||
+        !code ||
+        !state ||
+        !isValidShop(shop)
+    ) {
+        return res.status(400).send(
+            "Shopify connection failed. Invalid callback information."
+        );
+    }
 
-        const state =
-            String(req.query.state || "")
-                .trim();
+    if (!hasShopifyConfiguration()) {
+        return res.status(500).send(
+            "Auditly Pro is missing required Shopify configuration."
+        );
+    }
 
-        // ======================================
-        // Validate OAuth Parameters
-        // ======================================
-
-        if (
-            !shop ||
-            !code ||
-            !state
-        ) {
-
-            console.error(
-                "❌ Missing Shopify OAuth parameters."
-            );
-
-            return res
-                .status(400)
-                .send(`
-                    <h1>
-                        Shopify connection failed.
-                    </h1>
-
-                    <p>
-                        Missing Shopify OAuth information.
-                    </p>
-                `);
-
-        }
-
-        // ======================================
-        // Validate Shop Domain
-        // ======================================
-
-        if (!isValidShop(shop)) {
-
-            console.error(
-                "❌ Invalid Shopify shop returned:",
-                shop
-            );
-
-            return res
-                .status(400)
-                .send(`
-                    <h1>
-                        Shopify connection failed.
-                    </h1>
-
-                    <p>
-                        Invalid Shopify store.
-                    </p>
-                `);
-
-        }
-
-        // ======================================
-        // Verify OAuth State
-        // ======================================
-
-        const savedState =
-            oauthStates.get(state);
-
-        if (!savedState) {
-
-            console.error(
-                "❌ INVALID OR EXPIRED OAUTH STATE"
-            );
-
-            return res
-                .status(403)
-                .send(`
-                    <h1>
-                        Shopify connection expired.
-                    </h1>
-
-                    <p>
-                        Please return to Auditly Pro
-                        and connect your Shopify store again.
-                    </p>
-                `);
-
-        }
-
-        // ======================================
-        // Make Sure State Belongs To Same Shop
-        // ======================================
-
-        if (
-            savedState.shop !== shop
-        ) {
-
-            console.error(
-                "❌ SHOP MISMATCH DURING OAUTH"
-            );
-
-            oauthStates.delete(
-                state
-            );
-
-            return res
-                .status(403)
-                .send(`
-                    <h1>
-                        Shopify connection failed.
-                    </h1>
-
-                    <p>
-                        The Shopify store did not match
-                        the original connection request.
-                    </p>
-                `);
-
-        }
-
-        // ======================================
-        // State Can Only Be Used Once
-        // ======================================
-
-        oauthStates.delete(
-            state
+    // Verify that Shopify signed this callback.
+    if (!verifyOAuthHmac(req.originalUrl.split("?")[1] || "")) {
+        console.error(
+            "Shopify OAuth callback HMAC verification failed."
         );
 
-        try {
+        return res.status(403).send(
+            "Shopify connection could not be verified."
+        );
+    }
 
-            console.log(
-                "🔄 Exchanging Shopify OAuth code..."
-            );
+    // Reject old or future callback timestamps.
+    if (!isRecentTimestamp(timestamp)) {
+        console.error(
+            "Shopify OAuth callback timestamp is invalid."
+        );
 
-            // ==================================
-            // Exchange Authorization Code
-            // ==================================
+        return res.status(403).send(
+            "Shopify connection request expired. Please try again."
+        );
+    }
 
-            /*
-             * Shopify's authorization-code flow
-             * supports expiring offline tokens.
-             *
-             * expiring=1 tells Shopify to return:
-             *
-             * access_token
-             * refresh_token
-             * expires_in
-             * refresh_token_expires_in
-             */
+    // Verify the original installation request.
+    const savedState = oauthStates.get(state);
 
-            const tokenBody =
-                new URLSearchParams({
+    if (!savedState) {
+        return res.status(403).send(
+            "Shopify connection expired. Please connect again."
+        );
+    }
 
-                    client_id:
-                        SHOPIFY_API_KEY,
+    if (
+        savedState.shop !== shop ||
+        Date.now() - savedState.created > 10 * 60 * 1000
+    ) {
+        oauthStates.delete(state);
 
-                    client_secret:
-                        SHOPIFY_API_SECRET,
+        return res.status(403).send(
+            "Shopify connection could not be verified. Please try again."
+        );
+    }
 
-                    code:
-                        code,
+    // State can only be used once.
+    oauthStates.delete(state);
 
-                    expiring:
-                        "1"
+    try {
+        console.log(
+            "Exchanging Shopify authorization code for tokens:",
+            shop
+        );
 
-                }).toString();
+        const tokenBody = new URLSearchParams({
+            client_id: SHOPIFY_API_KEY,
+            client_secret: SHOPIFY_API_SECRET,
+            code,
+            expiring: "1"
+        }).toString();
 
-            const response =
-                await fetch(
-
-                    `https://${shop}/admin/oauth/access_token`,
-
-                    {
-
-                        method:
-                            "POST",
-
-                        headers: {
-
-                            "Content-Type":
-                                "application/x-www-form-urlencoded",
-
-                            "Accept":
-                                "application/json"
-
-                        },
-
-                        body:
-                            tokenBody
-
-                    }
-
-                );
-
-            // ==================================
-            // Read Shopify Response
-            // ==================================
-
-            const tokenData =
-                await response.json();
-
-            console.log(
-                "SHOPIFY TOKEN RESPONSE RECEIVED"
-            );
-
-            // ==================================
-            // Check Shopify Response
-            // ==================================
-
-            if (!response.ok) {
-
-                console.error(
-                    "❌ SHOPIFY TOKEN ERROR:",
-                    tokenData
-                );
-
-                return res
-                    .status(500)
-                    .json({
-
-                        success:
-                            false,
-
-                        error:
-                            "Shopify token exchange failed.",
-
-                        details:
-                            tokenData
-
-                    });
-
+        const response = await fetch(
+            `https://${shop}/admin/oauth/access_token`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type":
+                        "application/x-www-form-urlencoded",
+                    "Accept": "application/json"
+                },
+                body: tokenBody
             }
+        );
 
-            // ==================================
-            // Check Access Token
-            // ==================================
+        const tokenData = await response.json();
 
-            if (
-                !tokenData.access_token
-            ) {
-
-                console.error(
-                    "❌ NO ACCESS TOKEN RETURNED:",
-                    tokenData
-                );
-
-                return res
-                    .status(500)
-                    .json({
-
-                        success:
-                            false,
-
-                        error:
-                            "Shopify did not return an access token.",
-
-                        details:
-                            tokenData
-
-                    });
-
-            }
-
-            // ==================================
-            // Check Refresh Token
-            // ==================================
-
-            if (
-                !tokenData.refresh_token
-            ) {
-
-                console.error(
-                    "❌ NO REFRESH TOKEN RETURNED:",
-                    tokenData
-                );
-
-                return res
-                    .status(500)
-                    .json({
-
-                        success:
-                            false,
-
-                        error:
-                            "Shopify did not return a refresh token.",
-
-                        details:
-                            "Verify that expiring=1 is being sent."
-
-                    });
-
-            }
-
-            // ==================================
-            // Check Access Token Expiration
-            // ==================================
-
-            if (
-                !tokenData.expires_in
-            ) {
-
-                console.error(
-                    "❌ NO ACCESS TOKEN EXPIRATION:",
-                    tokenData
-                );
-
-                return res
-                    .status(500)
-                    .json({
-
-                        success:
-                            false,
-
-                        error:
-                            "Shopify did not return access token expiration information.",
-
-                        details:
-                            tokenData
-
-                    });
-
-            }
-
-            // ==================================
-            // Calculate Expiration Times
-            // ==================================
-
-            const now =
-                Date.now();
-
-            const expiresAt =
-                new Date(
-
-                    now +
-                    (
-                        Number(
-                            tokenData.expires_in
-                        ) *
-                        1000
-                    )
-
-                ).toISOString();
-
-            let refreshTokenExpiresAt =
-                null;
-
-            if (
-                tokenData.refresh_token_expires_in
-            ) {
-
-                refreshTokenExpiresAt =
-                    new Date(
-
-                        now +
-                        (
-                            Number(
-                                tokenData.refresh_token_expires_in
-                            ) *
-                            1000
-                        )
-
-                    ).toISOString();
-
-            }
-
-            // ==================================
-            // Safe Token Logging
-            // ==================================
-
-            console.log(
-                "🔐 SHOPIFY EXPIRING TOKEN RECEIVED"
-            );
-
-            console.log({
-
-                shop:
-                    shop,
-
-                accessTokenReceived:
-                    !!tokenData.access_token,
-
-                refreshTokenReceived:
-                    !!tokenData.refresh_token,
-
-                expiresIn:
-                    tokenData.expires_in,
-
-                refreshTokenExpiresIn:
-                    tokenData.refresh_token_expires_in,
-
-                expiresAt:
-                    expiresAt,
-
-                refreshTokenExpiresAt:
-                    refreshTokenExpiresAt
-
-            });
-
-            // ==================================
-            // Save Shop To Supabase
-            // ==================================
-
-            console.log(
-                "💾 SAVING SHOP TO SUPABASE:",
-                shop
-            );
-
-            await saveShop(
-
-                shop,
-
-                tokenData.access_token,
-
-                tokenData.refresh_token,
-
-                expiresAt,
-
-                refreshTokenExpiresAt
-
-            );
-
-            console.log(
-                "✅ SHOP SAVED TO SUPABASE:",
-                shop
-            );
-
-            // ==================================
-            // IMPORTANT:
-            // Return Merchant To Dashboard
-            // WITH SHOP PARAMETER
-            // ==================================
-
-            const dashboardUrl =
-                `/dashboard?shop=${encodeURIComponent(
-                    shop
-                )}`;
-
-            console.log(
-                "➡️ RETURNING MERCHANT TO:",
-                dashboardUrl
-            );
-
-            return res.redirect(
-                dashboardUrl
-            );
-
-        } catch (error) {
-
+        if (!response.ok) {
             console.error(
-                "❌ OAUTH / SUPABASE ERROR:",
-                error
+                "Shopify authorization-code exchange failed:",
+                response.status
             );
 
-            return res
-                .status(500)
-                .send(`
-
-                    <!DOCTYPE html>
-
-                    <html>
-
-                    <head>
-
-                        <meta charset="UTF-8">
-
-                        <meta
-                            name="viewport"
-                            content="width=device-width, initial-scale=1.0"
-                        >
-
-                        <title>
-                            Auditly Pro Connection Error
-                        </title>
-
-                    </head>
-
-                    <body>
-
-                        <h1>
-                            OAuth connection failed.
-                        </h1>
-
-                        <p>
-                            Auditly Pro could not complete
-                            the Shopify connection.
-                        </p>
-
-                        <p>
-                            Please check the Render logs
-                            for the exact error.
-                        </p>
-
-                    </body>
-
-                    </html>
-
-                `);
-
+            return res.status(500).send(
+                "Shopify could not complete the connection. Please try again."
+            );
         }
 
-    }
-);
-// ==========================================
-// Shopify Embedded App Token Exchange
-// ==========================================
-
-router.post(
-    "/token-exchange",
-    async (req, res) => {
-
-        try {
-
-            // ======================================
-            // Get Shopify App Bridge ID Token
-            // ======================================
-
-            const authorization =
-                req.headers.authorization || "";
-
-            if (
-                !authorization.startsWith("Bearer ")
-            ) {
-
-                console.error(
-                    "❌ NO SHOPIFY ID TOKEN RECEIVED"
-                );
-
-                return res
-                    .status(401)
-                    .json({
-                        success: false,
-                        error:
-                            "Shopify authentication token missing."
-                    });
-
-            }
-
-            const idToken =
-                authorization.substring(7);
-
-            // ======================================
-            // Verify ID Token
-            // ======================================
-
-            const payload =
-                jwt.verify(
-                    idToken,
-                    SHOPIFY_API_SECRET,
-                    {
-                        audience:
-                            SHOPIFY_API_KEY
-                    }
-                );
-
-            // ======================================
-            // Get Shopify Store From Token
-            // ======================================
-
-            const destination =
-                new URL(payload.dest);
-
-            const shop =
-                destination.hostname
-                    .toLowerCase();
-
-            if (!isValidShop(shop)) {
-
-                console.error(
-                    "❌ INVALID SHOP IN ID TOKEN:",
-                    shop
-                );
-
-                return res
-                    .status(401)
-                    .json({
-                        success: false,
-                        error:
-                            "Invalid Shopify store."
-                    });
-
-            }
-
-            console.log(
-                "🔐 SHOPIFY ID TOKEN VERIFIED:",
-                shop
-            );
-
-            // ======================================
-            // Exchange ID Token For Offline Token
-            // ======================================
-
-            const tokenBody =
-                new URLSearchParams({
-
-                    client_id:
-                        SHOPIFY_API_KEY,
-
-                    client_secret:
-                        SHOPIFY_API_SECRET,
-
-                    grant_type:
-                        "urn:ietf:params:oauth:grant-type:token-exchange",
-
-                    subject_token:
-                        idToken,
-
-                    subject_token_type:
-                        "urn:ietf:params:oauth:token-type:id_token",
-
-                    requested_token_type:
-                        "urn:shopify:params:oauth:token-type:offline-access-token",
-
-                    expiring:
-                        "1"
-
-                }).toString();
-
-            const response =
-                await fetch(
-
-                    `https://${shop}/admin/oauth/access_token`,
-
-                    {
-
-                        method:
-                            "POST",
-
-                        headers: {
-
-                            "Content-Type":
-                                "application/x-www-form-urlencoded",
-
-                            "Accept":
-                                "application/json"
-
-                        },
-
-                        body:
-                            tokenBody
-
-                    }
-
-                );
-
-            const tokenData =
-                await response.json();
-
-            // ======================================
-            // Handle Invalid / Expired ID Token
-            // ======================================
-
-            if (
-                response.status === 400
-            ) {
-
-                console.error(
-                    "❌ SHOPIFY ID TOKEN EXCHANGE REJECTED"
-                );
-
-                res.set(
-                    "X-Shopify-Retry-Invalid-Session-Request",
-                    "1"
-                );
-
-                return res
-                    .status(401)
-                    .json({
-                        success: false,
-                        error:
-                            "Shopify session expired. Please retry."
-                    });
-
-            }
-
-            if (!response.ok) {
-
-                console.error(
-                    "❌ SHOPIFY TOKEN EXCHANGE ERROR:",
-                    tokenData
-                );
-
-                return res
-                    .status(500)
-                    .json({
-                        success: false,
-                        error:
-                            "Shopify token exchange failed."
-                    });
-
-            }
-
-            // ======================================
-            // Verify Tokens Were Returned
-            // ======================================
-
-            if (
-                !tokenData.access_token ||
-                !tokenData.refresh_token
-            ) {
-
-                console.error(
-                    "❌ SHOPIFY DID NOT RETURN REQUIRED TOKENS"
-                );
-
-                return res
-                    .status(500)
-                    .json({
-                        success: false,
-                        error:
-                            "Shopify did not return the required tokens."
-                    });
-
-            }
-
-            // ======================================
-            // Calculate Expiration
-            // ======================================
-
-            const now =
-                Date.now();
-
-            const expiresAt =
-                new Date(
-                    now +
-                    (
-                        Number(
-                            tokenData.expires_in
-                        ) *
-                        1000
-                    )
-                ).toISOString();
-
-            let refreshTokenExpiresAt =
-                null;
-
-            if (
-                tokenData.refresh_token_expires_in
-            ) {
-
-                refreshTokenExpiresAt =
-                    new Date(
-                        now +
-                        (
-                            Number(
-                                tokenData.refresh_token_expires_in
-                            ) *
-                            1000
-                        )
-                    ).toISOString();
-
-            }
-
-            // ======================================
-            // Save New Tokens
-            // ======================================
-
-            await saveShop(
-
-                shop,
-
-                tokenData.access_token,
-
-                tokenData.refresh_token,
-
-                expiresAt,
-
-                refreshTokenExpiresAt
-
-            );
-
-            console.log(
-                "✅ NEW SHOPIFY TOKENS SAVED:",
-                shop
-            );
-
-            // ======================================
-            // Success
-            // ======================================
-
-            return res.json({
-
-                success:
-                    true,
-
-                shop:
-                    shop,
-
-                scope:
-                    tokenData.scope || null
-
-            });
-
-        } catch (error) {
-
+        if (
+            !tokenData.access_token ||
+            !tokenData.refresh_token
+        ) {
             console.error(
-                "❌ TOKEN EXCHANGE ERROR:",
-                error.message
+                "Shopify did not return the required expiring tokens."
             );
 
-            return res
-                .status(401)
-                .json({
-
-                    success:
-                        false,
-
-                    error:
-                        "Shopify authentication failed."
-
-                });
-
+            return res.status(500).send(
+                "Shopify did not return the required connection information."
+            );
         }
 
+        const {
+            expiresAt,
+            refreshTokenExpiresAt
+        } = getTokenExpiration(tokenData);
+
+        await saveShop(
+            shop,
+            tokenData.access_token,
+            tokenData.refresh_token,
+            expiresAt,
+            refreshTokenExpiresAt
+        );
+
+        console.log(
+            "Shopify store successfully saved:",
+            shop
+        );
+
+        return res.redirect(
+            `/dashboard?shop=${encodeURIComponent(shop)}`
+        );
+
+    } catch (error) {
+        console.error(
+            "Shopify OAuth or Supabase error:",
+            error.message
+        );
+
+        return res.status(500).send(
+            "Auditly Pro could not complete the Shopify connection. Please try again."
+        );
     }
-);
+});
+
 // ==========================================
-// Shopify Embedded App Token Exchange
+// SHOPIFY EMBEDDED APP TOKEN EXCHANGE
 // ==========================================
 
-router.post(
-    "/token-exchange",
-    async (req, res) => {
+router.post("/token-exchange", async (req, res) => {
+    try {
+        const authorization =
+            req.headers.authorization || "";
 
-        try {
+        const match = authorization.match(
+            /^Bearer\s+(.+)$/i
+        );
 
-            const authorization =
-                req.headers.authorization || "";
-
-            if (
-                !authorization.startsWith("Bearer ")
-            ) {
-
-                console.error(
-                    "❌ NO SHOPIFY ID TOKEN RECEIVED"
-                );
-
-                return res
-                    .status(401)
-                    .json({
-                        success: false,
-                        error:
-                            "Shopify authentication token missing."
-                    });
-
-            }
-
-            const idToken =
-                authorization.substring(7);
-
-            const payload =
-                jwt.verify(
-                    idToken,
-                    SHOPIFY_API_SECRET,
-                    {
-                        audience:
-                            SHOPIFY_API_KEY
-                    }
-                );
-
-            const destination =
-                new URL(payload.dest);
-
-            const shop =
-                destination.hostname
-                    .toLowerCase();
-
-            if (!isValidShop(shop)) {
-
-                console.error(
-                    "❌ INVALID SHOP IN ID TOKEN:",
-                    shop
-                );
-
-                return res
-                    .status(401)
-                    .json({
-                        success: false,
-                        error:
-                            "Invalid Shopify store."
-                    });
-
-            }
-
-            console.log(
-                "🔐 SHOPIFY ID TOKEN VERIFIED:",
-                shop
+        if (!match) {
+            res.set(
+                "X-Shopify-Retry-Invalid-Session-Request",
+                "1"
             );
 
-            const tokenBody =
-                new URLSearchParams({
-
-                    client_id:
-                        SHOPIFY_API_KEY,
-
-                    client_secret:
-                        SHOPIFY_API_SECRET,
-
-                    grant_type:
-                        "urn:ietf:params:oauth:grant-type:token-exchange",
-
-                    subject_token:
-                        idToken,
-
-                    subject_token_type:
-                        "urn:ietf:params:oauth:token-type:id_token",
-
-                    requested_token_type:
-                        "urn:shopify:params:oauth:token-type:offline-access-token",
-
-                    expiring:
-                        "1"
-
-                }).toString();
-
-            const response =
-                await fetch(
-                    `https://${shop}/admin/oauth/access_token`,
-                    {
-                        method: "POST",
-
-                        headers: {
-                            "Content-Type":
-                                "application/x-www-form-urlencoded",
-
-                            "Accept":
-                                "application/json"
-                        },
-
-                        body:
-                            tokenBody
-                    }
-                );
-
-            const tokenData =
-                await response.json();
-
-            if (
-                response.status === 400
-            ) {
-
-                console.error(
-                    "❌ SHOPIFY ID TOKEN EXCHANGE REJECTED"
-                );
-
-                res.set(
-                    "X-Shopify-Retry-Invalid-Session-Request",
-                    "1"
-                );
-
-                return res
-                    .status(401)
-                    .json({
-                        success: false,
-                        error:
-                            "Shopify session expired. Please retry."
-                    });
-
-            }
-
-            if (!response.ok) {
-
-                console.error(
-                    "❌ SHOPIFY TOKEN EXCHANGE ERROR:",
-                    tokenData
-                );
-
-                return res
-                    .status(500)
-                    .json({
-                        success: false,
-                        error:
-                            "Shopify token exchange failed."
-                    });
-
-            }
-
-            if (
-                !tokenData.access_token ||
-                !tokenData.refresh_token
-            ) {
-
-                console.error(
-                    "❌ SHOPIFY DID NOT RETURN REQUIRED TOKENS"
-                );
-
-                return res
-                    .status(500)
-                    .json({
-                        success: false,
-                        error:
-                            "Shopify did not return the required tokens."
-                    });
-
-            }
-
-            const now =
-                Date.now();
-
-            const expiresAt =
-                new Date(
-                    now +
-                    (
-                        Number(
-                            tokenData.expires_in
-                        ) *
-                        1000
-                    )
-                ).toISOString();
-
-            let refreshTokenExpiresAt =
-                null;
-
-            if (
-                tokenData.refresh_token_expires_in
-            ) {
-
-                refreshTokenExpiresAt =
-                    new Date(
-                        now +
-                        (
-                            Number(
-                                tokenData.refresh_token_expires_in
-                            ) *
-                            1000
-                        )
-                    ).toISOString();
-
-            }
-
-            await saveShop(
-                shop,
-                tokenData.access_token,
-                tokenData.refresh_token,
-                expiresAt,
-                refreshTokenExpiresAt
-            );
-
-            console.log(
-                "✅ NEW SHOPIFY TOKENS SAVED:",
-                shop
-            );
-
-            return res.json({
-
-                success:
-                    true,
-
-                shop:
-                    shop,
-
-                scope:
-                    tokenData.scope || null
-
+            return res.status(401).json({
+                success: false,
+                error: "Shopify authentication token missing."
             });
-
-        } catch (error) {
-
-            console.error(
-                "❌ TOKEN EXCHANGE ERROR:",
-                error.message
-            );
-
-            return res
-                .status(401)
-                .json({
-
-                    success:
-                        false,
-
-                    error:
-                        "Shopify authentication failed."
-
-                });
-
         }
 
-    }
-);
+        // Verify signature and required Shopify session claims.
+        const verified = verifyShopifySession(match[1]);
+        const shop = verified.shop;
 
-// ==========================================
-// ==========================================
-// ==========================================
-// Authentication Test
-// ==========================================
+        console.log(
+            "Shopify session verified:",
+            shop
+        );
 
-router.get(
-    "/test",
-    (req, res) => {
+        const tokenBody = new URLSearchParams({
+            client_id: SHOPIFY_API_KEY,
+            client_secret: SHOPIFY_API_SECRET,
 
-        res.json({
+            grant_type:
+                "urn:ietf:params:oauth:grant-type:token-exchange",
 
-            success:
-                true,
+            subject_token: match[1],
 
-            message:
-                "Auditly Pro authentication system is working.",
+            subject_token_type:
+                "urn:ietf:params:oauth:token-type:id_token",
 
-            architecture:
-                "Shopify OAuth → Supabase",
+            requested_token_type:
+                "urn:shopify:params:oauth:token-type:offline-access-token",
 
-            expiringTokens:
-                true
+            expiring: "1"
+        }).toString();
 
+        const response = await fetch(
+            `https://${shop}/admin/oauth/access_token`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type":
+                        "application/x-www-form-urlencoded",
+                    "Accept": "application/json"
+                },
+                body: tokenBody
+            }
+        );
+
+        const tokenData = await response.json();
+
+        if (response.status === 400) {
+            res.set(
+                "X-Shopify-Retry-Invalid-Session-Request",
+                "1"
+            );
+
+            return res.status(401).json({
+                success: false,
+                error: "Shopify session expired. Please retry."
+            });
+        }
+
+        if (!response.ok) {
+            console.error(
+                "Shopify token exchange failed:",
+                response.status
+            );
+
+            return res.status(500).json({
+                success: false,
+                error: "Shopify token exchange failed."
+            });
+        }
+
+        if (
+            !tokenData.access_token ||
+            !tokenData.refresh_token
+        ) {
+            return res.status(500).json({
+                success: false,
+                error: "Shopify did not return the required tokens."
+            });
+        }
+
+        const {
+            expiresAt,
+            refreshTokenExpiresAt
+        } = getTokenExpiration(tokenData);
+
+        await saveShop(
+            shop,
+            tokenData.access_token,
+            tokenData.refresh_token,
+            expiresAt,
+            refreshTokenExpiresAt
+        );
+
+        console.log(
+            "New expiring Shopify tokens saved:",
+            shop
+        );
+
+        return res.json({
+            success: true,
+            shop,
+            scope: tokenData.scope || null
         });
 
+    } catch (error) {
+        console.error(
+            "Shopify token exchange verification failed:",
+            error.message
+        );
+
+        res.set(
+            "X-Shopify-Retry-Invalid-Session-Request",
+            "1"
+        );
+
+        return res.status(401).json({
+            success: false,
+            error: "Shopify authentication failed."
+        });
     }
-);
+});
 
 // ==========================================
-// Export Router
+// AUTHENTICATION TEST
+// ==========================================
+
+router.get("/test", (req, res) => {
+    res.json({
+        success: true,
+        message: "Auditly Pro authentication system is working.",
+        architecture: "Shopify OAuth → Supabase",
+        expiringTokens: true
+    });
+});
+
+// ==========================================
+// EXPORT ROUTER
 // ==========================================
 
 module.exports = router;
