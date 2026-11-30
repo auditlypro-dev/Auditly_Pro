@@ -1,53 +1,80 @@
+
 const express = require("express");
 const crypto = require("crypto");
 const { deleteShop } = require("../services/supabase");
 
 const router = express.Router();
 
-const SHOPIFY_API_SECRET =
-    process.env.SHOPIFY_API_SECRET;
 
-// Verify Shopify HMAC using the RAW request body
+// ==========================================
+// VERIFY SHOPIFY WEBHOOK HMAC
+// ==========================================
+
 function verifyShopifyHmac(req) {
+
+    const secret = process.env.SHOPIFY_API_SECRET;
+
+    if (!secret) {
+        console.error("Shopify API secret is missing.");
+        return false;
+    }
 
     const hmacHeader =
         req.get("X-Shopify-Hmac-Sha256");
 
-    if (!hmacHeader) {
+    if (
+        typeof hmacHeader !== "string" ||
+        !/^[A-Za-z0-9+/]{43}=$/.test(hmacHeader)
+    ) {
         return false;
     }
 
-    const rawBody =
-        req.body;
-
-    if (!Buffer.isBuffer(rawBody)) {
+    if (!Buffer.isBuffer(req.body)) {
         return false;
     }
 
     const calculatedHmac =
         crypto
-            .createHmac(
-                "sha256",
-                SHOPIFY_API_SECRET
-            )
-            .update(rawBody)
-            .digest("base64");
+            .createHmac("sha256", secret)
+            .update(req.body)
+            .digest();
+
+    const receivedHmac =
+        Buffer.from(hmacHeader, "base64");
+
+    if (receivedHmac.length !== calculatedHmac.length) {
+        return false;
+    }
 
     return crypto.timingSafeEqual(
-        Buffer.from(calculatedHmac),
-        Buffer.from(hmacHeader)
+        calculatedHmac,
+        receivedHmac
     );
 }
 
 
-// Handle Shopify compliance webhooks
+// ==========================================
+// VALIDATE SHOP DOMAIN
+// ==========================================
+
+function isValidShopDomain(shop) {
+
+    return (
+        typeof shop === "string" &&
+        /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(shop)
+    );
+}
+
+
+// ==========================================
+// HANDLE SHOPIFY COMPLIANCE WEBHOOKS
+// ==========================================
+
 async function handleComplianceWebhook(req, res) {
 
     if (!verifyShopifyHmac(req)) {
 
-        console.warn(
-            "❌ Invalid Shopify webhook HMAC"
-        );
+        console.warn("Invalid Shopify webhook HMAC.");
 
         return res
             .status(401)
@@ -57,29 +84,25 @@ async function handleComplianceWebhook(req, res) {
     const topic =
         req.get("X-Shopify-Topic");
 
-    let payload = {};
+    let payload;
 
     try {
 
-        payload =
-            JSON.parse(
-                req.body.toString("utf8")
-            );
+        payload = JSON.parse(
+            req.body.toString("utf8")
+        );
 
     } catch (error) {
 
-        console.error(
-            "❌ Invalid webhook JSON"
-        );
+        console.error("Invalid webhook JSON.");
 
         return res
             .status(400)
             .send("Invalid JSON");
     }
 
-
     console.log(
-        "✅ Shopify compliance webhook received:",
+        "Shopify compliance webhook received:",
         topic
     );
 
@@ -88,19 +111,15 @@ async function handleComplianceWebhook(req, res) {
     // CUSTOMER DATA REQUEST
     // ------------------------------------------
 
-    if (
-        topic ===
-        "customers/data_request"
-    ) {
+    if (topic === "customers/data_request") {
 
         console.log(
-            "📋 Customer data request received:",
+            "Customer data request received:",
             payload.shop_domain
         );
 
         // Auditly Pro does not currently
-        // store customer/order records.
-        // Nothing needs to be exported.
+        // store customer or order records.
 
         return res
             .status(200)
@@ -112,19 +131,15 @@ async function handleComplianceWebhook(req, res) {
     // CUSTOMER REDACT
     // ------------------------------------------
 
-    if (
-        topic ===
-        "customers/redact"
-    ) {
+    if (topic === "customers/redact") {
 
         console.log(
-            "🗑️ Customer redaction request received:",
+            "Customer redaction request received:",
             payload.shop_domain
         );
 
         // Auditly Pro does not currently
-        // store customer/order records.
-        // Nothing needs to be deleted here.
+        // store customer or order records.
 
         return res
             .status(200)
@@ -136,69 +151,73 @@ async function handleComplianceWebhook(req, res) {
     // SHOP REDACT
     // ------------------------------------------
 
-    
-if (
-    topic ===
-    "shop/redact"
-) {
+    if (topic === "shop/redact") {
 
-    const shop =
-        payload.shop_domain;
+        const shop =
+            payload.shop_domain;
 
-    console.log(
-        "🗑️ Shop redaction request received:",
-        shop
-    );
+        if (!isValidShopDomain(shop)) {
 
-    if (!shop) {
+            console.error(
+                "Invalid shop domain in redaction request."
+            );
 
-        console.error(
-            "❌ Shop redaction request did not include a shop domain"
-        );
+            return res
+                .status(400)
+                .send("Invalid shop domain");
+        }
 
-        return res
-            .status(400)
-            .send("Missing shop domain");
+        const normalizedShop =
+            shop.toLowerCase();
+
+        try {
+
+            await deleteShop(normalizedShop);
+
+            console.log(
+                "Shop data deleted:",
+                normalizedShop
+            );
+
+            return res
+                .status(200)
+                .send("OK");
+
+        } catch (error) {
+
+            console.error(
+                "SHOP REDACTION FAILED:",
+                error
+            );
+
+            return res
+                .status(500)
+                .send("Shop deletion failed");
+        }
     }
 
-    try {
 
-        await deleteShop(shop);
+    // ------------------------------------------
+    // UNKNOWN COMPLIANCE TOPIC
+    // ------------------------------------------
 
-        console.log(
-            "✅ Shop data permanently deleted:",
-            shop
-        );
-
-        return res
-            .status(200)
-            .send("OK");
-
-    } catch (error) {
-
-        console.error(
-            "❌ SHOP REDACTION FAILED:",
-            error
-        );
-
-        return res
-            .status(500)
-            .send("Shop deletion failed");
-    }
-}
-
-    // Unknown compliance topic
     return res
         .status(200)
         .send("OK");
 }
 
 
-module.exports =
-    router.post(
-        "/",
-        express.raw({
-            type: "application/json"
-        }),
-        handleComplianceWebhook
-    );
+// ==========================================
+// ROUTE
+// ==========================================
+
+router.post(
+    "/",
+    express.raw({
+        type: "application/json"
+    }),
+    handleComplianceWebhook
+);
+
+
+module.exports = router;
