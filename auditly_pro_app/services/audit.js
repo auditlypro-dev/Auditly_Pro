@@ -895,9 +895,9 @@ function auditPolicies(
             );
 
 
-        if (
-            bodyText.length === 0
-        ) {
+        if (bodyText.length < 100) {
+    // Very short policy
+        }
 
             policiesWithWeakContent++;
 
