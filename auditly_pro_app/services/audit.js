@@ -885,19 +885,17 @@ function auditPolicies(
         policiesFound++;
 
 
+        
         // ----------------------------------
-        // Empty policy body
+        // Check policy content
         // ----------------------------------
 
         const bodyText =
-            normalizeText(
-                policy.body
-            );
+            normalizeText(policy.body);
 
+        // Empty policy body
 
-        if (bodyText.length < 100) {
-    // Very short policy
-        }
+        if (bodyText.length === 0) {
 
             policiesWithWeakContent++;
 
@@ -905,14 +903,11 @@ function auditPolicies(
 
             findings.push({
 
-                category:
-                    "Compliance",
+                category: "Compliance",
 
-                severity:
-                    "high",
+                severity: "high",
 
-                policyType:
-                    requiredPolicy.type,
+                policyType: requiredPolicy.type,
 
                 message:
                     `${requiredPolicy.name} exists but appears to have no readable policy content.`
@@ -923,14 +918,9 @@ function auditPolicies(
 
         }
 
-
-        // ----------------------------------
         // Very short policy
-        // ----------------------------------
 
-        if (
-            bodyText.length < 100
-        ) {
+        if (bodyText.length < 100) {
 
             policiesWithWeakContent++;
 
@@ -938,14 +928,11 @@ function auditPolicies(
 
             findings.push({
 
-                category:
-                    "Compliance",
+                category: "Compliance",
 
-                severity:
-                    "warning",
+                severity: "warning",
 
-                policyType:
-                    requiredPolicy.type,
+                policyType: requiredPolicy.type,
 
                 message:
                     `${requiredPolicy.name} contains very little text. Review it to make sure it adequately explains the store's applicable terms and practices.`
@@ -953,6 +940,28 @@ function auditPolicies(
             });
 
         }
+
+        // Policy URL
+
+        if (!policy.url) {
+
+            points -= 2;
+
+            findings.push({
+
+                category: "Compliance",
+
+                severity: "warning",
+
+                policyType: requiredPolicy.type,
+
+                message:
+                    `${requiredPolicy.name} does not have a public policy URL returned by Shopify.`
+
+            });
+
+        }
+        
 
 
         // ----------------------------------
