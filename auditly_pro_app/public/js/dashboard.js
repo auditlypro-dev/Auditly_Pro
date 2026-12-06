@@ -26,6 +26,9 @@ console.log(
     const resultsElement =
         document.getElementById("audit-results");
 
+    const complianceStatusElement =
+    document.getElementById("compliance-status");
+
     const connectButton =
         document.getElementById("connect-shopify");
 
