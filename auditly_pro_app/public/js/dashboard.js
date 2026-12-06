@@ -730,6 +730,28 @@ async function startTrial() {
             const summary =
                 data.summary;
 
+            
+// ==========================================
+// UPDATE COMPLIANCE AUDIT STATUS
+// ==========================================
+
+if (complianceStatusElement) {
+
+    if (summary.complianceAuditAvailable === true) {
+
+        complianceStatusElement.innerHTML =
+            "🟢 Available — Your store can be checked for compliance issues.";
+
+    } else {
+
+        complianceStatusElement.innerHTML =
+            "🟡 Currently unavailable — Please try again later.";
+
+    }
+
+}
+            
+
             resultsElement.innerHTML += `
 
                 <div class="audit-section">
