@@ -783,19 +783,7 @@ async function startTrial() {
 
                     </p>
 
-                    <p>
-
-                        <strong>
-                            Compliance Audit:
-                        </strong>
-
-                        ${
-                            summary.complianceAuditAvailable
-                                ? "Available"
-                                : "Unavailable"
-                        }
-
-                    </p>
+                    
 
                 </div>
 
