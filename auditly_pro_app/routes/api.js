@@ -3,7 +3,12 @@ const express = require("express");
 const router = express.Router();
 
 const { createClient } = require("@supabase/supabase-js");
-const { runAudit } = require("../services/audit");
+
+const {
+    runAudit,
+    getShopPolicies
+} = require("../services/audit");
+
 const { requireShopifyAuth } = require("../services/shopify-auth");
 
 console.log("🔐 AUDITLY PRO SECURED API FILE");
