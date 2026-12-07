@@ -193,6 +193,86 @@ console.log(
 
     }
 
+
+    // ==========================================
+    // CHECK COMPLIANCE AUDIT AVAILABILITY
+    // ==========================================
+
+    async function checkComplianceAvailability() {
+
+        if (!complianceStatusElement) {
+            return;
+        }
+
+        if (!shop) {
+
+            complianceStatusElement.innerHTML =
+                "⚠️ Connect your Shopify store first.";
+
+            return;
+        }
+
+        complianceStatusElement.innerHTML =
+            "🔄 Checking compliance audit availability...";
+
+        try {
+
+            const response =
+                await fetch(
+                    `/api/compliance-status?shop=${encodeURIComponent(shop)}`
+                );
+
+            if (!response.ok) {
+
+                throw new Error(
+                    `Compliance status returned ${response.status}`
+                );
+
+            }
+
+            const data =
+                await response.json();
+
+            console.log(
+                "Compliance audit availability:",
+                data
+            );
+
+            if (data.success !== true) {
+
+                throw new Error(
+                    "Unable to verify compliance availability."
+                );
+
+            }
+
+            if (data.available === true) {
+
+                complianceStatusElement.innerHTML =
+                    "🟢 Available — Your store can be checked for compliance issues.";
+
+            } else {
+
+                complianceStatusElement.innerHTML =
+                    "🟡 Currently unavailable — Shopify policy access could not be confirmed.";
+
+            }
+
+        } catch (error) {
+
+            console.error(
+                "Compliance availability error:",
+                error
+            );
+
+            complianceStatusElement.innerHTML =
+                "🟡 Unable to verify compliance audit availability.";
+
+        }
+
+    }
+    
+    
     // ==========================================
     // CHECK SUBSCRIPTION
     // ==========================================
