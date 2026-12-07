@@ -450,13 +450,9 @@ router.get(
 );
 
 // ==================================================
-// SHOPIFY CONNECTION STATUS
-// GET /api/shop-status
-// ==================================================
-
-// ==========================================
 // COMPLIANCE AUDIT AVAILABILITY
-// ==========================================
+// GET /api/compliance-status
+// ==================================================
 
 router.get(
     "/compliance-status",
@@ -513,6 +509,12 @@ router.get(
 
     }
 );
+
+// ==================================================
+// SHOPIFY CONNECTION STATUS
+// GET /api/shop-status
+// ==================================================
+
 router.get(
     "/shop-status",
     requireShopifyAuth,
