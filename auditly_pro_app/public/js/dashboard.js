@@ -1193,9 +1193,11 @@ ${escapeHtml(
 
         }
 
-        await checkServerStatus();
-
         await checkShopifyConnection();
+
+await checkComplianceAvailability();
+
+await checkSubscription();
 
         await checkSubscription();
 
