@@ -454,6 +454,65 @@ router.get(
 // GET /api/shop-status
 // ==================================================
 
+// ==========================================
+// COMPLIANCE AUDIT AVAILABILITY
+// ==========================================
+
+router.get(
+    "/compliance-status",
+    requireShopifyAuth,
+    async (req, res) => {
+
+        try {
+
+            const shop = req.shopifyShop;
+
+            const shopRecord = await getShopRecord(shop);
+
+            if (!shopRecord) {
+
+                return res.status(404).json({
+
+                    success: false,
+                    available: false,
+                    error: "Shop record not found."
+
+                });
+
+            }
+
+            const accessToken =
+                await getValidAccessToken(shop, shopRecord);
+
+            const policyResult =
+                await getShopPolicies(shop, accessToken);
+
+            return res.json({
+
+                success: true,
+                available: policyResult.available
+
+            });
+
+        } catch (error) {
+
+            console.error(
+                "Compliance status check error:",
+                error
+            );
+
+            return res.status(500).json({
+
+                success: false,
+                available: false,
+                error: "Unable to check compliance audit availability."
+
+            });
+
+        }
+
+    }
+);
 router.get(
     "/shop-status",
     requireShopifyAuth,
