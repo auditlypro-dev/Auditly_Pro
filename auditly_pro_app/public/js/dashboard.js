@@ -806,8 +806,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // ==========================================
         // SUMMARY
         // ==========================================
-
-        if (
+if (
             data.summary &&
             typeof data.summary === "object"
         ) {
@@ -872,4 +871,301 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     <h3>Summary</h3>
 
-     
+                    <p>
+                        ${escapeHtml(data.summary)}
+                    </p>
+
+                </div>
+
+            `;
+
+        }
+
+        // ==========================================
+        // FINDINGS
+        // ==========================================
+
+        renderFindings(
+            data.findings ||
+            data.issues ||
+            []
+        );
+
+        // ==========================================
+        // RECOMMENDATIONS
+        // ==========================================
+
+        renderRecommendations(
+            data.recommendations ||
+            data.recommendation ||
+            []
+        );
+
+        // ==========================================
+        // FALLBACK
+        // ==========================================
+
+        if (
+            (!Array.isArray(data.findings) ||
+                data.findings.length === 0) &&
+
+            (!Array.isArray(data.issues) ||
+                data.issues.length === 0) &&
+
+            (!Array.isArray(data.recommendations) ||
+                data.recommendations.length === 0) &&
+
+            (!Array.isArray(data.recommendation) ||
+                data.recommendation.length === 0) &&
+
+            !data.summary &&
+
+            score === undefined
+        ) {
+
+            resultsElement.innerHTML += `
+
+                <div class="audit-section">
+
+                    <h3>Audit Results</h3>
+
+                    <pre>
+${escapeHtml(
+    JSON.stringify(data, null, 2)
+)}
+                    </pre>
+
+                </div>
+
+            `;
+
+        }
+
+    }
+
+    // ==========================================
+    // RUN STORE AUDIT
+    // ==========================================
+
+    async function runStoreAudit() {
+
+        console.log(
+            "🔍 Run Store Audit clicked"
+        );
+
+        if (!shop) {
+
+            alert(
+                "Please connect your Shopify store first."
+            );
+
+            return;
+
+        }
+
+        if (auditButton) {
+
+            auditButton.disabled = true;
+
+            auditButton.innerText =
+                "🔍 Running Audit...";
+
+        }
+
+        if (resultsElement) {
+
+            resultsElement.innerHTML = `
+
+                <div class="audit-section">
+
+                    <h3>Store Audit</h3>
+
+                    <p>
+                        🔄 Analyzing your Shopify store...
+                    </p>
+
+                </div>
+
+            `;
+
+        }
+
+        try {
+
+            const response =
+                await fetch(
+                    `/api/audit?shop=${encodeURIComponent(shop)}`,
+                    {
+                        method: "POST"
+                    }
+                );
+
+            if (!response.ok) {
+
+                throw new Error(
+                    `Audit request returned ${response.status}`
+                );
+
+            }
+
+            const data =
+                await response.json();
+
+            console.log(
+                "Audit results:",
+                data
+            );
+
+            if (data.success === false) {
+
+                throw new Error(
+                    data.error ||
+                    "The audit could not be completed."
+                );
+
+            }
+
+            renderAuditResults(data);
+
+        } catch (error) {
+
+            console.error(
+                "Store audit error:",
+                error
+            );
+
+            if (resultsElement) {
+
+                resultsElement.innerHTML = `
+
+                    <div class="audit-section">
+
+                        <h3>Audit Error</h3>
+
+                        <p>
+                            ❌
+                            ${escapeHtml(
+                                error.message ||
+                                "Unable to run the store audit."
+                            )}
+                        </p>
+
+                    </div>
+
+                `;
+
+            }
+
+        } finally {
+
+            if (auditButton) {
+
+                auditButton.disabled = false;
+
+                auditButton.innerText =
+                    "🔍 Run Store Audit";
+
+            }
+
+        }
+
+                    }
+
+    // ==========================================
+    // BUTTON EVENTS
+    // ==========================================
+
+    if (connectButton) {
+
+        connectButton.addEventListener(
+            "click",
+            connectShopify
+        );
+
+    }
+
+    if (trialButton) {
+
+        trialButton.addEventListener(
+            "click",
+            startTrial
+        );
+
+    }
+
+    if (auditButton) {
+
+        auditButton.addEventListener(
+            "click",
+            runStoreAudit
+        );
+
+    }
+
+    // ==========================================
+    // INITIALIZE DASHBOARD
+    // ==========================================
+
+    async function initializeDashboard() {
+
+        try {
+
+            console.log(
+                "🔐 Starting Shopify token exchange..."
+            );
+
+            const response =
+                await fetch(
+                    "/auth/token-exchange",
+                    {
+                        method: "POST"
+                    }
+                );
+
+            if (!response.ok) {
+
+                console.warn(
+                    "⚠️ Shopify token exchange was not completed:",
+                    response.status
+                );
+
+            } else {
+
+                const data =
+                    await response.json();
+
+                console.log(
+                    "✅ Shopify token exchange:",
+                    data
+                );
+
+            }
+
+        } catch (error) {
+
+            console.warn(
+                "⚠️ Shopify token exchange error:",
+                error
+            );
+
+        }
+
+        await checkServerStatus();
+
+        await checkShopifyConnection();
+
+        await checkComplianceAvailability();
+
+        await checkSubscription();
+
+        console.log(
+            "✅ Auditly Pro dashboard initialized"
+        );
+
+    }
+
+    initializeDashboard();
+
+});
+
+                        
