@@ -1,3 +1,4 @@
+
 // ==========================================
 // AUDITLY PRO DASHBOARD JAVASCRIPT
 // ==========================================
@@ -5,11 +6,12 @@
 document.addEventListener("DOMContentLoaded", () => {
 
     console.log("🚀 Auditly Pro dashboard.js loaded");
-console.log(
-    "Shopify App Bridge:",
-    window.shopify
-);
-    
+
+    console.log(
+        "Shopify App Bridge:",
+        window.shopify
+    );
+
     // ==========================================
     // ELEMENTS
     // ==========================================
@@ -27,7 +29,7 @@ console.log(
         document.getElementById("audit-results");
 
     const complianceStatusElement =
-    document.getElementById("compliance-status");
+        document.getElementById("compliance-status");
 
     const connectButton =
         document.getElementById("connect-shopify");
@@ -91,9 +93,11 @@ console.log(
                 await fetch("/api/test");
 
             if (!response.ok) {
+
                 throw new Error(
                     `Server returned ${response.status}`
                 );
+
             }
 
             const data =
@@ -148,9 +152,11 @@ console.log(
                 );
 
             if (!response.ok) {
+
                 throw new Error(
                     `Shop status returned ${response.status}`
                 );
+
             }
 
             const data =
@@ -168,8 +174,7 @@ console.log(
 
                 shopElement.innerHTML =
                     `🟢 Connected: ${escapeHtml(
-                        data.shop ||
-                        shop
+                        data.shop || shop
                     )}`;
 
             } else {
@@ -193,7 +198,6 @@ console.log(
 
     }
 
-
     // ==========================================
     // CHECK COMPLIANCE AUDIT AVAILABILITY
     // ==========================================
@@ -210,6 +214,7 @@ console.log(
                 "⚠️ Connect your Shopify store first.";
 
             return;
+
         }
 
         complianceStatusElement.innerHTML =
@@ -271,69 +276,85 @@ console.log(
         }
 
     }
-    
-    
+
     // ==========================================
     // CHECK SUBSCRIPTION
     // ==========================================
 
     async function checkSubscription() {
 
-    if (!subscriptionElement) {
-        return;
-    }
-
-    if (!shop) {
-
-        subscriptionElement.innerHTML =
-            "⚠️ Connect your Shopify store first.";
-
-        if (trialButton) {
-            trialButton.style.display = "";
+        if (!subscriptionElement) {
+            return;
         }
 
-        return;
-    }
-
-    try {
-
-        const response =
-            await fetch(
-                `/billing/status?shop=${encodeURIComponent(shop)}`
-            );
-
-        if (!response.ok) {
-
-            throw new Error(
-                `Billing status returned ${response.status}`
-            );
-
-        }
-
-        const data =
-            await response.json();
-
-        console.log(
-            "Subscription status:",
-            data
-        );
-
-        if (
-            data.active === true ||
-            data.subscribed === true
-        ) {
+        if (!shop) {
 
             subscriptionElement.innerHTML =
-                "🟢 Auditly Pro subscription active";
+                "⚠️ Connect your Shopify store first.";
 
             if (trialButton) {
-                trialButton.style.display = "none";
+                trialButton.style.display = "";
             }
 
-        } else {
+            return;
+
+        }
+
+        try {
+
+            const response =
+                await fetch(
+                    `/billing/status?shop=${encodeURIComponent(shop)}`
+                );
+
+            if (!response.ok) {
+
+                throw new Error(
+                    `Billing status returned ${response.status}`
+                );
+
+            }
+
+            const data =
+                await response.json();
+
+            console.log(
+                "Subscription status:",
+                data
+            );
+
+            if (
+                data.active === true ||
+                data.subscribed === true
+            ) {
+
+                subscriptionElement.innerHTML =
+                    "🟢 Auditly Pro subscription active";
+
+                if (trialButton) {
+                    trialButton.style.display = "none";
+                }
+
+            } else {
+
+                subscriptionElement.innerHTML =
+                    "🟡 No active subscription";
+
+                if (trialButton) {
+                    trialButton.style.display = "";
+                }
+
+            }
+
+        } catch (error) {
+
+            console.error(
+                "Subscription status error:",
+                error
+            );
 
             subscriptionElement.innerHTML =
-                "🟡 No active subscription";
+                "🟡 Subscription status unavailable";
 
             if (trialButton) {
                 trialButton.style.display = "";
@@ -341,143 +362,158 @@ console.log(
 
         }
 
-    } catch (error) {
-
-        console.error(
-            "Subscription status error:",
-            error
-        );
-
-        subscriptionElement.innerHTML =
-            "🟡 Subscription status unavailable";
-
-        if (trialButton) {
-            trialButton.style.display = "";
-        }
-
-    }
-
     }
 
     // ==========================================
-// CONNECT SHOPIFY STORE
-// ==========================================
+    // CONNECT SHOPIFY STORE
+    // ==========================================
 
-function connectShopify() {
+    function connectShopify() {
 
-    console.log("Connect Shopify clicked");
+        console.log("Connect Shopify clicked");
 
-    let storeName = shop;
+        let storeName = shop;
 
-    // Ask for store name if missing
-    if (!storeName) {
+        if (!storeName) {
 
-        storeName = prompt(
-            "Enter your Shopify store address:\nExample: your-store.myshopify.com"
-        );
+            storeName = prompt(
+                "Enter your Shopify store address:\nExample: your-store.myshopify.com"
+            );
+
+        }
+
+        if (!storeName) {
+            return;
+        }
+
+        storeName = storeName
+            .trim()
+            .toLowerCase()
+            .replace(/^https?:\/\//, "")
+            .replace(/\/.*$/, "");
+
+        const validShop =
+            /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(storeName);
+
+        if (!validShop) {
+
+            alert(
+                "Invalid Shopify store address.\n\nPlease enter an address like:\nyour-store.myshopify.com"
+            );
+
+            return;
+
+        }
+
+        window.location.href =
+            `/auth/install?shop=${encodeURIComponent(storeName)}`;
 
     }
-
-    // Stop if user cancels
-    if (!storeName) {
-        return;
-    }
-
-    // Clean up store name
-    storeName = storeName
-        .trim()
-        .toLowerCase()
-        .replace(/^https?:\/\//, "")
-        .replace(/\/.*$/, "");
-
-    // Validate Shopify store domain
-    const validShop =
-        /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(storeName);
-
-    if (!validShop) {
-
-        alert(
-            "Invalid Shopify store address.\n\nPlease enter an address like:\nyour-store.myshopify.com"
-        );
-
-        return;
-    }
-
-    // Begin Shopify installation
-    window.location.href =
-        `/auth/install?shop=${encodeURIComponent(storeName)}`;
-
-}
 
     // ==========================================
     // START FREE TRIAL
     // ==========================================
 
-async function startTrial() {
-    console.log("Start free trial clicked");
+    async function startTrial() {
 
-    if (!shop) {
-        alert("Please connect your Shopify store first.");
-        return;
-    }
+        console.log("Start free trial clicked");
 
-    if (trialButton) {
-        trialButton.disabled = true;
-        trialButton.innerText = "Opening Shopify Billing...";
-    }
+        if (!shop) {
 
-    try {
-        const response = await fetch("/billing/upgrade", {
-            method: "POST"
-        });
-
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-            throw new Error(
-                data.error || "Unable to open Shopify Billing."
+            alert(
+                "Please connect your Shopify store first."
             );
-        }
-
-        // The merchant already has an active subscription.
-        if (data.alreadySubscribed) {
-            if (subscriptionElement) {
-                subscriptionElement.innerHTML =
-                    "🟢 Auditly Pro subscription active";
-            }
-
-            if (trialButton) {
-                trialButton.style.display = "none";
-            }
 
             return;
+
         }
-
-        // Open Shopify's official hosted pricing page.
-        if (!data.pricingUrl) {
-            throw new Error(
-                "Shopify did not provide a pricing page address."
-            );
-        }
-
-        window.open(data.pricingUrl, "_top");
-
-    } catch (error) {
-        console.error("Billing error:", error);
-
-        alert(
-            error.message ||
-            "Unable to open Shopify Billing."
-        );
 
         if (trialButton) {
-            trialButton.disabled = false;
-            trialButton.innerText = "🚀 Start 7-Day Free Trial";
+
+            trialButton.disabled = true;
+
+            trialButton.innerText =
+                "Opening Shopify Billing...";
+
         }
+
+        try {
+
+            const response =
+                await fetch(
+                    "/billing/upgrade",
+                    {
+                        method: "POST"
+                    }
+                );
+
+            const data =
+                await response.json();
+
+            if (!response.ok || !data.success) {
+
+                throw new Error(
+                    data.error ||
+                    "Unable to open Shopify Billing."
+                );
+
+            }
+
+            if (data.alreadySubscribed) {
+
+                if (subscriptionElement) {
+
+                    subscriptionElement.innerHTML =
+                        "🟢 Auditly Pro subscription active";
+
+                }
+
+                if (trialButton) {
+                    trialButton.style.display = "none";
+                }
+
+                return;
+
+            }
+
+            if (!data.pricingUrl) {
+
+                throw new Error(
+                    "Shopify did not provide a pricing page address."
+                );
+
+            }
+
+            window.open(
+                data.pricingUrl,
+                "_top"
+            );
+
+        } catch (error) {
+
+            console.error(
+                "Billing error:",
+                error
+            );
+
+            alert(
+                error.message ||
+                "Unable to open Shopify Billing."
+            );
+
+            if (trialButton) {
+
+                trialButton.disabled = false;
+
+                trialButton.innerText =
+                    "🚀 Start 7-Day Free Trial";
+
+            }
+
+        }
+
     }
-}
-    
-    
+
     // ==========================================
     // RENDER FINDINGS
     // ==========================================
@@ -492,17 +528,13 @@ async function startTrial() {
             !Array.isArray(findings) ||
             findings.length === 0
         ) {
-
             return;
-
         }
 
         const findingsHtml =
             findings.map((finding) => {
 
-                if (
-                    typeof finding === "string"
-                ) {
+                if (typeof finding === "string") {
 
                     return `
 
@@ -523,12 +555,10 @@ async function startTrial() {
                 }
 
                 const category =
-                    finding.category ||
-                    "General";
+                    finding.category || "General";
 
                 const severity =
-                    finding.severity ||
-                    "info";
+                    finding.severity || "info";
 
                 const message =
                     finding.message ||
@@ -570,9 +600,7 @@ async function startTrial() {
 
             <div class="audit-section">
 
-                <h3>
-                    Issues Found
-                </h3>
+                <h3>Issues Found</h3>
 
                 ${findingsHtml}
 
@@ -580,9 +608,9 @@ async function startTrial() {
 
         `;
 
-                    }
+    }
 
-                              // ==========================================
+    // ==========================================
     // RENDER RECOMMENDATIONS
     // ==========================================
 
@@ -602,11 +630,10 @@ async function startTrial() {
         const recommendationsHtml =
             recommendations.map((recommendation) => {
 
-                if (
-                    typeof recommendation === "string"
-                ) {
+                if (typeof recommendation === "string") {
 
                     return `
+
                         <div class="recommendation">
 
                             <strong>
@@ -614,12 +641,11 @@ async function startTrial() {
                             </strong>
 
                             <p>
-                                ${escapeHtml(
-                                    recommendation
-                                )}
+                                ${escapeHtml(recommendation)}
                             </p>
 
                         </div>
+
                     `;
 
                 }
@@ -637,12 +663,10 @@ async function startTrial() {
                     "";
 
                 const priority =
-                    recommendation.priority ||
-                    "";
+                    recommendation.priority || "";
 
                 const category =
-                    recommendation.category ||
-                    "";
+                    recommendation.category || "";
 
                 return `
 
@@ -660,9 +684,7 @@ async function startTrial() {
 
                                     <small>
                                         Priority:
-                                        ${escapeHtml(
-                                            priority
-                                        )}
+                                        ${escapeHtml(priority)}
                                     </small>
                                   `
                                 : ""
@@ -675,9 +697,7 @@ async function startTrial() {
 
                                     <small>
                                         Category:
-                                        ${escapeHtml(
-                                            category
-                                        )}
+                                        ${escapeHtml(category)}
                                     </small>
                                   `
                                 : ""
@@ -687,9 +707,7 @@ async function startTrial() {
                             description
                                 ? `
                                     <p>
-                                        ${escapeHtml(
-                                            description
-                                        )}
+                                        ${escapeHtml(description)}
                                     </p>
                                   `
                                 : ""
@@ -705,9 +723,7 @@ async function startTrial() {
 
             <div class="audit-section">
 
-                <h3>
-                    Recommendations
-                </h3>
+                <h3>Recommendations</h3>
 
                 ${recommendationsHtml}
 
@@ -735,13 +751,9 @@ async function startTrial() {
 
                 <div class="audit-section">
 
-                    <h3>
-                        Audit Results
-                    </h3>
+                    <h3>Audit Results</h3>
 
-                    <p>
-                        No audit results were returned.
-                    </p>
+                    <p>No audit results were returned.</p>
 
                 </div>
 
@@ -778,15 +790,8 @@ async function startTrial() {
                         data.rating
                             ? `
                                 <p>
-
-                                    <strong>
-                                        Rating:
-                                    </strong>
-
-                                    ${escapeHtml(
-                                        data.rating
-                                    )}
-
+                                    <strong>Rating:</strong>
+                                    ${escapeHtml(data.rating)}
                                 </p>
                               `
                             : ""
@@ -802,24 +807,20 @@ async function startTrial() {
         // SUMMARY
         // ==========================================
 
-        
-        // ==========================================
-        // SUMMARY
-        // ==========================================
-
         if (
             data.summary &&
             typeof data.summary === "object"
         ) {
 
-            const summary =
-                data.summary;
+            const summary = data.summary;
 
             // Update Compliance Audit Status
 
             if (complianceStatusElement) {
 
-                if (summary.complianceAuditAvailable === true) {
+                if (
+                    summary.complianceAuditAvailable === true
+                ) {
 
                     complianceStatusElement.innerHTML =
                         "🟢 Available — Your store can be checked for compliance issues.";
@@ -863,404 +864,12 @@ async function startTrial() {
 
             `;
 
-        }
-        
-            
-// ==========================================
-// UPDATE COMPLIANCE AUDIT STATUS
-// ==========================================
-
-if (complianceStatusElement) {
-
-    if (summary.complianceAuditAvailable === true) {
-
-        complianceStatusElement.innerHTML =
-            "🟢 Available — Your store can be checked for compliance issues.";
-
-    } else {
-
-        complianceStatusElement.innerHTML =
-            "🟡 Currently unavailable — Please try again later.";
-
-    }
-
-}
-            
-
-            resultsElement.innerHTML += `
-
-                <div class="audit-section">
-
-                    <h3>
-                        Summary
-                    </h3>
-
-                    <p>
-
-                        <strong>
-                            Total Products:
-                        </strong>
-
-                        ${escapeHtml(
-                            summary.totalProducts ?? 0
-                        )}
-
-                    </p>
-
-                    <p>
-
-                        <strong>
-                            Products With Issues:
-                        </strong>
-
-                        ${escapeHtml(
-                            summary.productsWithIssues ?? 0
-                        )}
-
-                    </p>
-
-                    <p>
-
-                        <strong>
-                            Policies Found:
-                        </strong>
-
-                        ${escapeHtml(
-                            summary.policiesFound ?? 0
-                        )}
-
-                    </p>
-
-                    <p>
-
-                        <strong>
-                            Policies Missing:
-                        </strong>
-
-                        ${escapeHtml(
-                            summary.policiesMissing ?? 0
-                        )}
-
-                    </p>
-
-                    
-
-                </div>
-
-            `;
-
         } else if (data.summary) {
 
             resultsElement.innerHTML += `
 
                 <div class="audit-section">
 
-                    <h3>
-                        Summary
-                    </h3>
+                    <h3>Summary</h3>
 
-                    <p>
-                        ${escapeHtml(
-                            data.summary
-                        )}
-                    </p>
-
-                </div>
-
-            `;
-
-        }
-
-        // ==========================================
-        // FINDINGS
-        // ==========================================
-
-        renderFindings(
-            data.findings ||
-            data.issues ||
-            []
-        );
-
-        // ==========================================
-        // RECOMMENDATIONS
-        // ==========================================
-
-        renderRecommendations(
-            data.recommendations ||
-            data.recommendation ||
-            []
-        );
-
-        // ==========================================
-        // FALLBACK
-        // ==========================================
-
-        if (
-            (!Array.isArray(data.findings) ||
-                data.findings.length === 0) &&
-
-            (!Array.isArray(data.issues) ||
-                data.issues.length === 0) &&
-
-            (!Array.isArray(data.recommendations) ||
-                data.recommendations.length === 0) &&
-
-            (!Array.isArray(data.recommendation) ||
-                data.recommendation.length === 0) &&
-
-            !data.summary &&
-
-            score === undefined
-        ) {
-
-            resultsElement.innerHTML += `
-
-                <div class="audit-section">
-
-                    <h3>
-                        Audit Results
-                    </h3>
-
-                    <pre>
-${escapeHtml(
-    JSON.stringify(data, null, 2)
-)}
-                    </pre>
-
-                </div>
-
-            `;
-
-        }
-
-    }
-
-                              // ==========================================
-    // RUN STORE AUDIT
-    // ==========================================
-
-    async function runStoreAudit() 
-    {
-
-        console.log(
-            "🔍 Run Store Audit clicked"
-        );
-
-        if (!shop) {
-
-            alert(
-                "Please connect your Shopify store first."
-            );
-
-            return;
-
-        }
-
-        if (auditButton) {
-
-            auditButton.disabled = true;
-
-            auditButton.innerText =
-                "🔍 Running Audit...";
-
-        }
-
-        if (resultsElement) {
-
-            resultsElement.innerHTML = `
-
-                <div class="audit-section">
-
-                    <h3>
-                        Store Audit
-                    </h3>
-
-                    <p>
-                        🔄 Analyzing your Shopify store...
-                    </p>
-
-                </div>
-
-            `;
-
-        }
-
-        try {
-
-            const response =
-    await fetch(
-        `/api/audit?shop=${encodeURIComponent(shop)}`,
-        {
-            method: "POST"
-        }
-    );
-            
-            if (!response.ok) {
-
-                throw new Error(
-                    `Audit request returned ${response.status}`
-                );
-
-            }
-
-            const data =
-                await response.json();
-
-            console.log(
-                "Audit results:",
-                data
-            );
-
-            if (
-                data.success === false
-            ) {
-
-                throw new Error(
-                    data.error ||
-                    "The audit could not be completed."
-                );
-
-            }
-
-            renderAuditResults(data);
-
-        } catch (error) {
-
-            console.error(
-                "Store audit error:",
-                error
-            );
-
-            if (resultsElement) {
-
-                resultsElement.innerHTML = `
-
-                    <div class="audit-section">
-
-                        <h3>
-                            Audit Error
-                        </h3>
-
-                        <p>
-                            ❌
-                            ${escapeHtml(
-                                error.message ||
-                                "Unable to run the store audit."
-                            )}
-                        </p>
-
-                    </div>
-
-                `;
-
-            }
-
-        } finally {
-
-            if (auditButton) {
-
-                auditButton.disabled = false;
-
-                auditButton.innerText =
-                    "🔍 Run Store Audit";
-
-            }
-
-        }
-
-    }
-
-    // ==========================================
-    // BUTTON EVENTS
-    // ==========================================
-
-    if (connectButton) {
-
-        connectButton.addEventListener(
-            "click",
-            connectShopify
-        );
-
-    }
-
-    if (trialButton) {
-
-        trialButton.addEventListener(
-            "click",
-            startTrial
-        );
-
-    }
-
-    if (auditButton) {
-
-        auditButton.addEventListener(
-            "click",
-            runStoreAudit
-        );
-
-    }
-        // ==========================================
-    // INITIALIZE DASHBOARD
-    // ==========================================
-
-    async function initializeDashboard() {
-
-        try {
-
-            console.log(
-                "🔐 Starting Shopify token exchange..."
-            );
-
-            const response =
-                await fetch(
-                    "/auth/token-exchange",
-                    {
-                        method: "POST"
-                    }
-                );
-
-            if (!response.ok) {
-
-                console.warn(
-                    "⚠️ Shopify token exchange was not completed:",
-                    response.status
-                );
-
-            } else {
-
-                const data =
-                    await response.json();
-
-                console.log(
-                    "✅ Shopify token exchange:",
-                    data
-                );
-
-            }
-
-        } catch (error) {
-
-            console.warn(
-                "⚠️ Shopify token exchange error:",
-                error
-            );
-
-        }
-
-        await checkShopifyConnection();
-
-await checkComplianceAvailability();
-
-await checkSubscription();
-
-
-        console.log(
-            "✅ Auditly Pro dashboard initialized"
-        );
-
-    }
-
-    initializeDashboard();
-
-});
+     
