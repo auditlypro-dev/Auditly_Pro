@@ -802,6 +802,11 @@ async function startTrial() {
         // SUMMARY
         // ==========================================
 
+        
+        // ==========================================
+        // SUMMARY
+        // ==========================================
+
         if (
             data.summary &&
             typeof data.summary === "object"
@@ -810,6 +815,56 @@ async function startTrial() {
             const summary =
                 data.summary;
 
+            // Update Compliance Audit Status
+
+            if (complianceStatusElement) {
+
+                if (summary.complianceAuditAvailable === true) {
+
+                    complianceStatusElement.innerHTML =
+                        "🟢 Available — Your store can be checked for compliance issues.";
+
+                } else {
+
+                    complianceStatusElement.innerHTML =
+                        "🟡 Currently unavailable — Shopify policy access could not be confirmed.";
+
+                }
+
+            }
+
+            resultsElement.innerHTML += `
+
+                <div class="audit-section">
+
+                    <h3>Summary</h3>
+
+                    <p>
+                        <strong>Total Products:</strong>
+                        ${escapeHtml(summary.totalProducts ?? 0)}
+                    </p>
+
+                    <p>
+                        <strong>Products With Issues:</strong>
+                        ${escapeHtml(summary.productsWithIssues ?? 0)}
+                    </p>
+
+                    <p>
+                        <strong>Policies Found:</strong>
+                        ${escapeHtml(summary.policiesFound ?? 0)}
+                    </p>
+
+                    <p>
+                        <strong>Policies Missing:</strong>
+                        ${escapeHtml(summary.policiesMissing ?? 0)}
+                    </p>
+
+                </div>
+
+            `;
+
+        }
+        
             
 // ==========================================
 // UPDATE COMPLIANCE AUDIT STATUS
@@ -1199,7 +1254,6 @@ await checkComplianceAvailability();
 
 await checkSubscription();
 
-        await checkSubscription();
 
         console.log(
             "✅ Auditly Pro dashboard initialized"
