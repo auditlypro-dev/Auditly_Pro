@@ -1,0 +1,58 @@
+
+name: Auditly Pro Dependency Security Check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'views/package.json'
+      - '.github/workflows/dependency-check.yml'
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./views
+
+    steps:
+      - name: Get repository files
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Prepare dependency lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit
+
+      - name: Check for vulnerabilities
+        run: npm audit --json > audit-report.json || true
+
+      - name: Display security results
+        run: |
+          node - <<'NODE'
+          const report = require('./audit-report.json');
+
+          console.log('VULNERABILITY TOTALS:');
+          console.log(JSON.stringify(
+            report.metadata?.vulnerabilities || {},
+            null,
+            2
+          ));
+
+          console.log('\nAFFECTED PACKAGES:');
+
+          for (const [name, item] of Object.entries(
+            report.vulnerabilities || {}
+          )) {
+            console.log('\nPackage:', name);
+            console.log('Severity:', item.severity);
+            console.log('Direct dependency:', item.isDirect);
+            console.log('Affected versions:', item.range);
+            console.log('Available fix:', JSON.stringify(item.fixAvailable));
+          }
+          NODE
+          
