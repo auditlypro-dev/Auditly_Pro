@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'views/package.json'
+      - 'auditly_pro_app/package.json'
       - '.github/workflows/dependency-check.yml'
 
 jobs:
@@ -56,10 +56,11 @@ jobs:
           }
           NODE
 
-                  - name: Save dependency security files
-          uses: actions/upload-artifact@v4
-          with:
-            name: dependency-security-files
-            path: |
-              package-lock.json
-              audit-report.json
+      - name: Save dependency security files
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-security-files
+          path: |
+            package-lock.json
+            audit-report.json
+            
