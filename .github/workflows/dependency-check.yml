@@ -61,6 +61,5 @@ jobs:
         with:
           name: dependency-security-files
           path: |
-            package-lock.json
-            audit-report.json
-            
+            auditly_pro_app/package-lock.json
+            auditly_pro_app/audit-report.json
