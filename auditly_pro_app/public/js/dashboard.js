@@ -756,6 +756,320 @@ document.addEventListener("DOMContentLoaded", () => {
                             <h4>Store-Wide Issues</h4>
                             ${generalFindingsHtml}
                           `
+
+    // ==========================================
+    // RENDER FINDINGS
+    // ==========================================
+
+    function renderFindings(findings) {
+
+        if (!resultsElement) {
+            return;
+        }
+
+        if (
+            !Array.isArray(findings) ||
+            findings.length === 0
+        ) {
+            return;
+        }
+
+        const productGroups = new Map();
+        const generalFindings = [];
+
+        // ======================================
+        // ORGANIZE FINDINGS BY PRODUCT
+        // ======================================
+
+        findings.forEach((finding) => {
+
+            if (typeof finding === "string") {
+
+                generalFindings.push({
+                    message: finding,
+                    category: "General",
+                    severity: "info"
+                });
+
+                return;
+
+            }
+
+            if (!finding || typeof finding !== "object") {
+                return;
+            }
+
+            const productId = finding.productId;
+            const productTitle = finding.productTitle;
+
+            if (productId && productTitle) {
+
+                if (!productGroups.has(productId)) {
+
+                    productGroups.set(productId, {
+                        title: productTitle,
+                        id: productId,
+                        imageUrl: finding.productImage || null,
+                        imageAlt: finding.productImageAlt || productTitle,
+                        issues: []
+                    });
+
+                }
+
+                const product =
+                    productGroups.get(productId);
+
+                // Preserve image information
+                // if it is available on a finding.
+
+                if (
+                    !product.imageUrl &&
+                    finding.productImage
+                ) {
+
+                    product.imageUrl =
+                        finding.productImage;
+
+                    product.imageAlt =
+                        finding.productImageAlt || productTitle;
+
+                }
+
+                product.issues.push(finding);
+
+            } else {
+
+                generalFindings.push(finding);
+
+            }
+
+        });
+
+        // ======================================
+        // RENDER PRODUCT FINDINGS
+        // ======================================
+
+        let productFindingsHtml = "";
+
+        const validShop =
+            typeof shop === "string" &&
+            /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(shop);
+
+        productGroups.forEach((product) => {
+
+            // Extract numeric Shopify product ID
+
+            const idMatch =
+                String(product.id).match(
+                    /(?:gid:\/\/shopify\/Product\/)?(\d+)$/
+                );
+
+            let productLink = "";
+
+            let productPreview = "";
+
+            if (validShop && idMatch) {
+
+                const productUrl =
+                    `https://${shop}/admin/products/${idMatch[1]}`;
+
+                // Use actual Shopify featured image
+                // as the clickable product link.
+
+                if (
+                    typeof product.imageUrl === "string" &&
+                    /^https:\/\//i.test(product.imageUrl)
+                ) {
+
+                    productPreview = `
+
+                        <a
+                            href="${escapeHtml(productUrl)}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="View ${escapeHtml(product.title)} in Shopify"
+                            style="
+                                display: inline-block;
+                                margin: 8px 0 12px;
+                            "
+                        >
+
+                            <img
+                                src="${escapeHtml(product.imageUrl)}"
+                                alt="${escapeHtml(product.imageAlt || product.title)}"
+                                loading="lazy"
+                                style="
+                                    width: 90px;
+                                    height: 90px;
+                                    object-fit: contain;
+                                    border-radius: 8px;
+                                    border: 1px solid #dddddd;
+                                    background: #ffffff;
+                                    display: block;
+                                "
+                            >
+
+                        </a>
+
+                    `;
+
+                } else {
+
+                    // Fallback when no product image exists.
+
+                    productLink = `
+
+                        <a
+                            href="${escapeHtml(productUrl)}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            View product in Shopify ↗
+                        </a>
+
+                    `;
+
+                }
+
+            }
+
+            const issuesHtml =
+                product.issues.map((finding) => {
+
+                    const category =
+                        finding.category || "General";
+
+                    const severity =
+                        finding.severity || "info";
+
+                    const message =
+                        finding.message ||
+                        finding.description ||
+                        finding.issue ||
+                        finding.title ||
+                        "Issue Found";
+
+                    return `
+
+                        <div class="finding">
+
+                            <strong>
+                                ⚠️ ${escapeHtml(message)}
+                            </strong>
+
+                            <br>
+
+                            <small>
+                                Category:
+                                ${escapeHtml(category)}
+                            </small>
+
+                            <br>
+
+                            <small>
+                                Severity:
+                                ${escapeHtml(severity)}
+                            </small>
+
+                        </div>
+
+                    `;
+
+                }).join("");
+
+            productFindingsHtml += `
+
+                <div class="finding">
+
+                    <h4>
+                        📦 ${escapeHtml(product.title)}
+                    </h4>
+
+                    ${productPreview}
+
+                    ${issuesHtml}
+
+                    ${productLink}
+
+                </div>
+
+            `;
+
+        });
+
+        // ======================================
+        // RENDER GENERAL / STORE-WIDE FINDINGS
+        // ======================================
+
+        const generalFindingsHtml =
+            generalFindings.map((finding) => {
+
+                const category =
+                    finding.category || "General";
+
+                const severity =
+                    finding.severity || "info";
+
+                const message =
+                    finding.message ||
+                    finding.description ||
+                    finding.issue ||
+                    finding.title ||
+                    "Issue Found";
+
+                return `
+
+                    <div class="finding">
+
+                        <strong>
+                            ⚠️ ${escapeHtml(message)}
+                        </strong>
+
+                        <br>
+
+                        <small>
+                            Category:
+                            ${escapeHtml(category)}
+                        </small>
+
+                        <br>
+
+                        <small>
+                            Severity:
+                            ${escapeHtml(severity)}
+                        </small>
+
+                    </div>
+
+                `;
+
+            }).join("");
+
+        // ======================================
+        // DISPLAY RESULTS
+        // ======================================
+
+        resultsElement.innerHTML += `
+
+            <div class="audit-section">
+
+                <h3>Issues Found</h3>
+
+                ${
+                    productFindingsHtml
+                        ? `
+                            <h4>Product Issues</h4>
+                            ${productFindingsHtml}
+                          `
+                        : ""
+                }
+
+                ${
+                    generalFindingsHtml
+                        ? `
+                            <h4>Store-Wide Issues</h4>
+                            ${generalFindingsHtml}
+                          `
                         : ""
                 }
 
@@ -764,7 +1078,6 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
 
     }
-
 
     // ==========================================
     // RENDER RECOMMENDATIONS
