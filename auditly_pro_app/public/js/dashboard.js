@@ -514,6 +514,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
+    
     // ==========================================
     // RENDER FINDINGS
     // ==========================================
@@ -531,28 +532,163 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const findingsHtml =
-            findings.map((finding) => {
+        const productGroups = new Map();
+        const generalFindings = [];
 
-                if (typeof finding === "string") {
+        // ======================================
+        // ORGANIZE FINDINGS BY PRODUCT
+        // ======================================
+
+        findings.forEach((finding) => {
+
+            if (typeof finding === "string") {
+
+                generalFindings.push({
+                    message: finding,
+                    category: "General",
+                    severity: "info"
+                });
+
+                return;
+
+            }
+
+            if (!finding || typeof finding !== "object") {
+                return;
+            }
+
+            const productId = finding.productId;
+            const productTitle = finding.productTitle;
+
+            if (productId && productTitle) {
+
+                if (!productGroups.has(productId)) {
+
+                    productGroups.set(productId, {
+                        title: productTitle,
+                        id: productId,
+                        issues: []
+                    });
+
+                }
+
+                productGroups.get(productId).issues.push(finding);
+
+            } else {
+
+                generalFindings.push(finding);
+
+            }
+
+        });
+
+        // ======================================
+        // RENDER PRODUCT FINDINGS
+        // ======================================
+
+        let productFindingsHtml = "";
+
+        const validShop =
+            typeof shop === "string" &&
+            /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(shop);
+
+        productGroups.forEach((product) => {
+
+            // Extract numeric Shopify product ID
+            const idMatch =
+                String(product.id).match(
+                    /(?:gid:\/\/shopify\/Product\/)?(\d+)$/
+                );
+
+            let productLink = "";
+
+            if (validShop && idMatch) {
+
+                const productUrl =
+                    `https://${shop}/admin/products/${idMatch[1]}`;
+
+                productLink = `
+
+                    <a
+                        href="${escapeHtml(productUrl)}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        View product in Shopify ↗
+                    </a>
+
+                `;
+
+            }
+
+            const issuesHtml =
+                product.issues.map((finding) => {
+
+                    const category =
+                        finding.category || "General";
+
+                    const severity =
+                        finding.severity || "info";
+
+                    const message =
+                        finding.message ||
+                        finding.description ||
+                        finding.issue ||
+                        finding.title ||
+                        "Issue Found";
 
                     return `
 
                         <div class="finding">
 
                             <strong>
-                                ⚠️ Issue Found
+                                ⚠️ ${escapeHtml(message)}
                             </strong>
 
-                            <p>
-                                ${escapeHtml(finding)}
-                            </p>
+                            <br>
+
+                            <small>
+                                Category:
+                                ${escapeHtml(category)}
+                            </small>
+
+                            <br>
+
+                            <small>
+                                Severity:
+                                ${escapeHtml(severity)}
+                            </small>
 
                         </div>
 
                     `;
 
-                }
+                }).join("");
+
+            productFindingsHtml += `
+
+                <div class="finding">
+
+                    <h4>
+                        📦 ${escapeHtml(product.title)}
+                    </h4>
+
+                    ${issuesHtml}
+
+                    ${productLink}
+
+                </div>
+
+            `;
+
+        });
+
+        // ======================================
+        // RENDER GENERAL / STORE-WIDE FINDINGS
+        // ======================================
+
+        const generalFindingsHtml =
+            generalFindings.map((finding) => {
 
                 const category =
                     finding.category || "General";
@@ -572,8 +708,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div class="finding">
 
                         <strong>
-                            ⚠️
-                            ${escapeHtml(message)}
+                            ⚠️ ${escapeHtml(message)}
                         </strong>
 
                         <br>
@@ -596,19 +731,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
             }).join("");
 
+        // ======================================
+        // DISPLAY RESULTS
+        // ======================================
+
         resultsElement.innerHTML += `
 
             <div class="audit-section">
 
                 <h3>Issues Found</h3>
 
-                ${findingsHtml}
+                ${
+                    productFindingsHtml
+                        ? `
+                            <h4>Product Issues</h4>
+                            ${productFindingsHtml}
+                          `
+                        : ""
+                }
+
+                ${
+                    generalFindingsHtml
+                        ? `
+                            <h4>Store-Wide Issues</h4>
+                            ${generalFindingsHtml}
+                          `
+                        : ""
+                }
 
             </div>
 
         `;
 
     }
+
 
     // ==========================================
     // RENDER RECOMMENDATIONS
