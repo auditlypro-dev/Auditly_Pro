@@ -609,24 +609,33 @@ function auditProducts(products) {
 
             for (const issue of issues) {
 
-                findings.push({
+                     issue.message
+                  
+findings.push({
 
-                    category:
-                        issue.category || "Products",
+    category:
+        issue.category || "Products",
 
-                    severity:
-                        issue.severity,
+    severity:
+        issue.severity,
 
-                    productId:
-                        product.id,
+    productId:
+        product.id,
 
-                    productTitle:
-                        product.title,
+    productTitle:
+        product.title,
 
-                    message:
-                        issue.message
+    productImage:
+        product.featuredImage?.url || null,
 
-                });
+    productImageAlt:
+        product.featuredImage?.altText || product.title,
+
+    message:
+        issue.message
+
+});
+                
 
             }
 
