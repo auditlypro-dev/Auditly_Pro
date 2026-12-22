@@ -358,89 +358,8 @@ function auditProducts(products) {
 
             issues.push({
 
-                message:
-                    "Product description is very short.",
 
-                severity:
-                    "notice",
-
-                category:
-                    "Content"
-
-            });
-
-            productsWithShortDescriptions++;
-
-        }
-
-
-        // ======================================
-        // Product images
-        // ======================================
-
-        const images =
-            product.images?.edges || [];
-
-
-        if (images.length === 0) {
-
-            issues.push({
-
-                message:
-                    "Product has no images.",
-
-                severity:
-                    "high",
-
-                category:
-                    "Store Optimization"
-
-            });
-
-            productsWithoutImages++;
-
-        } else {
-
-            const missingAltText =
-                images.filter(
-                    image =>
-                        !image.node.altText ||
-                        image.node.altText.trim() === ""
-                );
-
-
-            if (
-                missingAltText.length > 0
-            ) {
-
-                issues.push({
-
-                    message:
-                        `${missingAltText.length} product image(s) are missing alt text.`,
-
-                    severity:
-                        "warning",
-
-                    category:
-                        "Accessibility"
-
-                });
-
-                productsWithoutAltText++;
-
-            }
-
-        }
-
-
-        // ======================================
-        // Product SEO
-        // ======================================
-
-        const seo =
-            product.seo;
-
-
+                
         if (!seo) {
 
             issues.push({
@@ -733,168 +652,7 @@ findings.push({
 // and other circumstances.
 // ==========================================
 
-function auditPolicies(
-    policyResult
-) {
-
-    const findings = [];
-
-    let points = 100;
-
-    let policiesFound = 0;
-
-    let policiesMissing = 0;
-
-    let policiesWithWeakContent = 0;
-
-
-    // ======================================
-    // Permission unavailable
-    // ======================================
-
-    if (
-        !policyResult.available
-    ) {
-
-        findings.push({
-
-            category:
-                "Compliance",
-
-            severity:
-                "notice",
-
-            message:
-                "Auditly Pro could not inspect the store's legal policies with the currently authorized Shopify access token. Reauthorization may be required to complete the compliance scan."
-
-        });
-
-
-        return {
-
-            score:
-                null,
-
-            available:
-                false,
-
-            policiesFound:
-                0,
-
-            policiesMissing:
-                0,
-
-            policiesWithWeakContent:
-                0,
-
-            findings
-
-        };
-
-    }
-
-
-    const policies =
-        policyResult.policies || [];
-
-
-    // ======================================
-    // Required policy types for this audit
-    // ======================================
-
-    const requiredPolicies = [
-
-        {
-            type:
-                "PRIVACY_POLICY",
-
-            name:
-                "Privacy Policy"
-
-        },
-
-        {
-            type:
-                "REFUND_POLICY",
-
-            name:
-                "Refund Policy"
-
-        },
-
-        {
-            type:
-                "SHIPPING_POLICY",
-
-            name:
-                "Shipping Policy"
-
-        },
-
-        {
-            type:
-                "TERMS_OF_SERVICE",
-
-            name:
-                "Terms of Service"
-
-        }
-
-    ];
-
-
-    // ======================================
-    // Check each policy
-    // ======================================
-
-    for (
-        const requiredPolicy
-        of requiredPolicies
-    ) {
-
-        const policy =
-            policies.find(
-                item =>
-                    item.type ===
-                    requiredPolicy.type
-            );
-
-
-        // ----------------------------------
-        // Missing policy
-        // ----------------------------------
-
-        if (!policy) {
-
-            policiesMissing++;
-
-            points -= 12;
-
-            findings.push({
-
-                category:
-                    "Compliance",
-
-                severity:
-                    "high",
-
-                policyType:
-                    requiredPolicy.type,
-
-                message:
-                    `${requiredPolicy.name} was not found in the store policies returned by Shopify. Review whether this policy is required for your business and jurisdiction.`
-
-            });
-
-            continue;
-
-        }
-
-
-        policiesFound++;
-
-
-        
+                        
         // ----------------------------------
         // Check policy content
         // ----------------------------------
@@ -970,29 +728,248 @@ function auditPolicies(
             });
 
         }
-        
+
+
+    
+ // ==========================================
+// Audit Store Policies
+// ==========================================
+
+function auditPolicies(
+    policyResult,
+    shop
+) {
+
+    const findings = [];
+
+    let points = 100;
+
+    let policiesFound = 0;
+
+    let policiesMissing = 0;
+
+    let policiesWithWeakContent = 0;
+
+
+    // ======================================
+    // Validate Shopify store domain
+    // ======================================
+
+    const shopDomain =
+        String(shop || "").trim().toLowerCase();
+
+    const policySettingsUrl =
+        /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shopDomain)
+            ? `https://${shopDomain}/admin/settings/policies`
+            : null;
+
+
+    // ======================================
+    // Permission unavailable
+    // ======================================
+
+    if (!policyResult.available) {
+
+        findings.push({
+
+            category: "Compliance",
+
+            severity: "notice",
+
+            message:
+                "Auditly Pro could not inspect the store's legal policies with the currently authorized Shopify access token. Reauthorization may be required to complete the compliance scan."
+
+        });
+
+        return {
+
+            score: null,
+
+            available: false,
+
+            policiesFound: 0,
+
+            policiesMissing: 0,
+
+            policiesWithWeakContent: 0,
+
+            findings
+
+        };
+
+    }
+
+
+    const policies =
+        policyResult.policies || [];
+
+
+    // ======================================
+    // Required policy types
+    // ======================================
+
+    const requiredPolicies = [
+
+        {
+            type: "PRIVACY_POLICY",
+            name: "Privacy Policy"
+        },
+
+        {
+            type: "REFUND_POLICY",
+            name: "Refund Policy"
+        },
+
+        {
+            type: "SHIPPING_POLICY",
+            name: "Shipping Policy"
+        },
+
+        {
+            type: "TERMS_OF_SERVICE",
+            name: "Terms of Service"
+        }
+
+    ];
+
+
+    // ======================================
+    // Check required policies
+    // ======================================
+
+    for (const requiredPolicy of requiredPolicies) {
+
+        const policy =
+            policies.find(
+                item =>
+                    item.type === requiredPolicy.type
+            );
 
 
         // ----------------------------------
-        // Policy URL
+        // Missing policy
         // ----------------------------------
 
-        if (
-            !policy.url
-        ) {
+        if (!policy) {
+
+            policiesMissing++;
+
+            points -= 12;
+
+            findings.push({
+
+                category: "Compliance",
+
+                severity: "high",
+
+                policyType: requiredPolicy.type,
+
+                actionUrl: policySettingsUrl,
+
+                actionLabel:
+                    `Create or review ${requiredPolicy.name} in Shopify Admin`,
+
+                message:
+                    `${requiredPolicy.name} was not found in the store policies returned by Shopify. Review whether this policy is required for your business and jurisdiction.`
+
+            });
+
+            continue;
+
+        }
+
+
+        policiesFound++;
+
+
+        // ----------------------------------
+        // Check policy content
+        // ----------------------------------
+
+        const bodyText =
+            normalizeText(policy.body);
+
+
+        // Empty policy body
+
+        if (bodyText.length === 0) {
+
+            policiesWithWeakContent++;
+
+            points -= 8;
+
+            findings.push({
+
+                category: "Compliance",
+
+                severity: "high",
+
+                policyType: requiredPolicy.type,
+
+                actionUrl: policySettingsUrl,
+
+                actionLabel:
+                    `Review ${requiredPolicy.name} in Shopify Admin`,
+
+                message:
+                    `${requiredPolicy.name} exists but appears to have no readable policy content.`
+
+            });
+
+            continue;
+
+        }
+
+
+        // Very short policy
+
+        if (bodyText.length < 100) {
+
+            policiesWithWeakContent++;
+
+            points -= 4;
+
+            findings.push({
+
+                category: "Compliance",
+
+                severity: "warning",
+
+                policyType: requiredPolicy.type,
+
+                actionUrl: policySettingsUrl,
+
+                actionLabel:
+                    `Review ${requiredPolicy.name} in Shopify Admin`,
+
+                message:
+                    `${requiredPolicy.name} contains very little text. Review it to make sure it adequately explains the store's applicable terms and practices.`
+
+            });
+
+        }
+
+
+        // ----------------------------------
+        // Missing public policy URL
+        // ----------------------------------
+
+        if (!policy.url) {
 
             points -= 2;
 
             findings.push({
 
-                category:
-                    "Compliance",
+                category: "Compliance",
 
-                severity:
-                    "warning",
+                severity: "warning",
 
-                policyType:
-                    requiredPolicy.type,
+                policyType: requiredPolicy.type,
+
+                actionUrl: policySettingsUrl,
+
+                actionLabel:
+                    `Review ${requiredPolicy.name} in Shopify Admin`,
 
                 message:
                     `${requiredPolicy.name} does not have a public policy URL returned by Shopify.`
@@ -1011,86 +988,60 @@ function auditPolicies(
     const additionalPolicyTypes = [
 
         {
-            type:
-                "CONTACT_INFORMATION",
-
-            name:
-                "Contact Information"
-
+            type: "CONTACT_INFORMATION",
+            name: "Contact Information"
         },
 
         {
-            type:
-                "LEGAL_NOTICE",
-
-            name:
-                "Legal Notice"
-
+            type: "LEGAL_NOTICE",
+            name: "Legal Notice"
         },
 
         {
-            type:
-                "TERMS_OF_SALE",
-
-            name:
-                "Terms of Sale"
-
+            type: "TERMS_OF_SALE",
+            name: "Terms of Sale"
         },
 
         {
-            type:
-                "SUBSCRIPTION_POLICY",
-
-            name:
-                "Subscription/Cancellation Policy"
-
+            type: "SUBSCRIPTION_POLICY",
+            name: "Subscription/Cancellation Policy"
         }
 
     ];
 
 
-    for (
-        const optionalPolicy
-        of additionalPolicyTypes
-    ) {
+    for (const optionalPolicy of additionalPolicyTypes) {
 
         const policy =
             policies.find(
                 item =>
-                    item.type ===
-                    optionalPolicy.type
+                    item.type === optionalPolicy.type
             );
 
 
         if (!policy) {
-
-            // These are NOT automatically treated
-            // as failures because requirements vary.
             continue;
-
         }
 
 
         const bodyText =
-            normalizeText(
-                policy.body
-            );
+            normalizeText(policy.body);
 
 
-        if (
-            bodyText.length === 0
-        ) {
+        if (bodyText.length === 0) {
 
-    findings.push({
+            findings.push({
 
-                category:
-                    "Compliance",
+                category: "Compliance",
 
-                severity:
-                    "warning",
+                severity: "warning",
 
-                policyType:
-                    optionalPolicy.type,
+                policyType: optionalPolicy.type,
+
+                actionUrl: policySettingsUrl,
+
+                actionLabel:
+                    `Review ${optionalPolicy.name} in Shopify Admin`,
 
                 message:
                     `${optionalPolicy.name} is configured but appears to contain no readable content.`
@@ -1117,11 +1068,9 @@ function auditPolicies(
 
     return {
 
-        score:
-            points,
+        score: points,
 
-        available:
-            true,
+        available: true,
 
         policiesFound,
 
@@ -1274,6 +1223,7 @@ function buildRecommendations(
                 "Content",
 
             recommendation:
+                
                 "Expand unusually short product descriptions with useful, accurate information that helps shoppers understand the product."
 
         });
