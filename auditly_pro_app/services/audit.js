@@ -1508,9 +1508,10 @@ const products =
     // ======================================
 
     const policyAudit =
-        auditPolicies(
-            policyResult
-        );
+    auditPolicies(
+        policyResult,
+        shop
+    );
 
 
     // ======================================
