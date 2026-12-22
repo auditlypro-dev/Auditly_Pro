@@ -1,4 +1,3 @@
-
 // ==========================================
 // AUDITLY PRO DASHBOARD JAVASCRIPT
 // ==========================================
@@ -50,10 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const shop =
         params.get("shop");
 
-    console.log(
-        "Shop parameter:",
-        shop
-    );
+    console.log("Shop parameter:", shop);
 
     // ==========================================
     // HTML ESCAPE
@@ -74,7 +70,6 @@ document.addEventListener("DOMContentLoaded", () => {
             .replace(/>/g, "&gt;")
             .replace(/"/g, "&quot;")
             .replace(/'/g, "&#039;");
-
     }
 
     // ==========================================
@@ -83,9 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function checkServerStatus() {
 
-        if (!statusElement) {
-            return;
-        }
+        if (!statusElement) return;
 
         try {
 
@@ -93,23 +86,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 await fetch("/api/test");
 
             if (!response.ok) {
-
                 throw new Error(
                     `Server returned ${response.status}`
                 );
-
             }
 
             const data =
                 await response.json();
 
-            console.log(
-                "Server status:",
-                data
-            );
+            console.log("Server status:", data);
 
-            statusElement.innerHTML =
-                "🟢 Online";
+            statusElement.innerHTML = "🟢 Online";
 
         } catch (error) {
 
@@ -118,11 +105,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 error
             );
 
-            statusElement.innerHTML =
-                "🔴 Offline";
-
+            statusElement.innerHTML = "🔴 Offline";
         }
-
     }
 
     // ==========================================
@@ -131,9 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function checkShopifyConnection() {
 
-        if (!shopElement) {
-            return;
-        }
+        if (!shopElement) return;
 
         if (!shop) {
 
@@ -141,7 +123,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "⚠️ Shopify store not connected";
 
             return;
-
         }
 
         try {
@@ -152,20 +133,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
             if (!response.ok) {
-
                 throw new Error(
                     `Shop status returned ${response.status}`
                 );
-
             }
 
             const data =
                 await response.json();
 
-            console.log(
-                "Shopify connection:",
-                data
-            );
+            console.log("Shopify connection:", data);
 
             if (
                 data.connected === true ||
@@ -181,7 +157,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 shopElement.innerHTML =
                     "🔴 Shopify store not connected";
-
             }
 
         } catch (error) {
@@ -193,9 +168,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             shopElement.innerHTML =
                 `🟡 ${escapeHtml(shop)}`;
-
         }
-
     }
 
     // ==========================================
@@ -204,9 +177,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function checkComplianceAvailability() {
 
-        if (!complianceStatusElement) {
-            return;
-        }
+        if (!complianceStatusElement) return;
 
         if (!shop) {
 
@@ -214,7 +185,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 "⚠️ Connect your Shopify store first.";
 
             return;
-
         }
 
         complianceStatusElement.innerHTML =
@@ -228,11 +198,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
             if (!response.ok) {
-
                 throw new Error(
                     `Compliance status returned ${response.status}`
                 );
-
             }
 
             const data =
@@ -244,11 +212,9 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             if (data.success !== true) {
-
                 throw new Error(
                     "Unable to verify compliance availability."
                 );
-
             }
 
             if (data.available === true) {
@@ -260,7 +226,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 complianceStatusElement.innerHTML =
                     "🟡 Currently unavailable — Shopify policy access could not be confirmed.";
-
             }
 
         } catch (error) {
@@ -272,9 +237,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             complianceStatusElement.innerHTML =
                 "🟡 Unable to verify compliance audit availability.";
-
         }
-
     }
 
     // ==========================================
@@ -283,9 +246,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function checkSubscription() {
 
-        if (!subscriptionElement) {
-            return;
-        }
+        if (!subscriptionElement) return;
 
         if (!shop) {
 
@@ -297,7 +258,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             return;
-
         }
 
         try {
@@ -308,11 +268,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
             if (!response.ok) {
-
                 throw new Error(
                     `Billing status returned ${response.status}`
                 );
-
             }
 
             const data =
@@ -343,7 +301,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (trialButton) {
                     trialButton.style.display = "";
                 }
-
             }
 
         } catch (error) {
@@ -359,9 +316,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (trialButton) {
                 trialButton.style.display = "";
             }
-
         }
-
     }
 
     // ==========================================
@@ -379,12 +334,9 @@ document.addEventListener("DOMContentLoaded", () => {
             storeName = prompt(
                 "Enter your Shopify store address:\nExample: your-store.myshopify.com"
             );
-
         }
 
-        if (!storeName) {
-            return;
-        }
+        if (!storeName) return;
 
         storeName = storeName
             .trim()
@@ -402,12 +354,10 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             return;
-
         }
 
         window.location.href =
             `/auth/install?shop=${encodeURIComponent(storeName)}`;
-
     }
 
     // ==========================================
@@ -425,7 +375,6 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             return;
-
         }
 
         if (trialButton) {
@@ -434,7 +383,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             trialButton.innerText =
                 "Opening Shopify Billing...";
-
         }
 
         try {
@@ -456,7 +404,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     data.error ||
                     "Unable to open Shopify Billing."
                 );
-
             }
 
             if (data.alreadySubscribed) {
@@ -465,7 +412,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     subscriptionElement.innerHTML =
                         "🟢 Auditly Pro subscription active";
-
                 }
 
                 if (trialButton) {
@@ -473,7 +419,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 return;
-
             }
 
             if (!data.pricingUrl) {
@@ -481,7 +426,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error(
                     "Shopify did not provide a pricing page address."
                 );
-
             }
 
             window.open(
@@ -507,23 +451,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 trialButton.innerText =
                     "🚀 Start 7-Day Free Trial";
-
             }
-
         }
-
     }
 
-    
-    // ==========================================
+        // ==========================================
     // RENDER FINDINGS
     // ==========================================
 
     function renderFindings(findings) {
 
-        if (!resultsElement) {
-            return;
-        }
+        if (!resultsElement) return;
 
         if (
             !Array.isArray(findings) ||
@@ -550,249 +488,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
 
                 return;
-
-            }
-
-            if (!finding || typeof finding !== "object") {
-                return;
-            }
-
-            const productId = finding.productId;
-            const productTitle = finding.productTitle;
-
-            if (productId && productTitle) {
-
-                if (!productGroups.has(productId)) {
-
-                    productGroups.set(productId, {
-                        title: productTitle,
-                        id: productId,
-                        issues: []
-                    });
-
-                }
-
-                productGroups.get(productId).issues.push(finding);
-
-            } else {
-
-                generalFindings.push(finding);
-
-            }
-
-        });
-
-        // ======================================
-        // RENDER PRODUCT FINDINGS
-        // ======================================
-
-        let productFindingsHtml = "";
-
-        const validShop =
-            typeof shop === "string" &&
-            /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(shop);
-
-        productGroups.forEach((product) => {
-
-            // Extract numeric Shopify product ID
-            const idMatch =
-                String(product.id).match(
-                    /(?:gid:\/\/shopify\/Product\/)?(\d+)$/
-                );
-
-            let productLink = "";
-
-            if (validShop && idMatch) {
-
-                const productUrl =
-                    `https://${shop}/admin/products/${idMatch[1]}`;
-
-                productLink = `
-
-                    <a
-                        href="${escapeHtml(productUrl)}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        View product in Shopify ↗
-                    </a>
-
-                `;
-
-            }
-
-            const issuesHtml =
-                product.issues.map((finding) => {
-
-                    const category =
-                        finding.category || "General";
-
-                    const severity =
-                        finding.severity || "info";
-
-                    const message =
-                        finding.message ||
-                        finding.description ||
-                        finding.issue ||
-                        finding.title ||
-                        "Issue Found";
-
-                    return `
-
-                        <div class="finding">
-
-                            <strong>
-                                ⚠️ ${escapeHtml(message)}
-                            </strong>
-
-                            <br>
-
-                            <small>
-                                Category:
-                                ${escapeHtml(category)}
-                            </small>
-
-                            <br>
-
-                            <small>
-                                Severity:
-                                ${escapeHtml(severity)}
-                            </small>
-
-                        </div>
-
-                    `;
-
-                }).join("");
-
-            productFindingsHtml += `
-
-                <div class="finding">
-
-                    <h4>
-                        📦 ${escapeHtml(product.title)}
-                    </h4>
-
-                    ${issuesHtml}
-
-                    ${productLink}
-
-                </div>
-
-            `;
-
-        });
-
-        // ======================================
-        // RENDER GENERAL / STORE-WIDE FINDINGS
-        // ======================================
-
-        const generalFindingsHtml =
-            generalFindings.map((finding) => {
-
-                const category =
-                    finding.category || "General";
-
-                const severity =
-                    finding.severity || "info";
-
-                const message =
-                    finding.message ||
-                    finding.description ||
-                    finding.issue ||
-                    finding.title ||
-                    "Issue Found";
-
-                return `
-
-                    <div class="finding">
-
-                        <strong>
-                            ⚠️ ${escapeHtml(message)}
-                        </strong>
-
-                        <br>
-
-                        <small>
-                            Category:
-                            ${escapeHtml(category)}
-                        </small>
-
-                        <br>
-
-                        <small>
-                            Severity:
-                            ${escapeHtml(severity)}
-                        </small>
-
-                    </div>
-
-                `;
-
-            }).join("");
-
-        // ======================================
-        // DISPLAY RESULTS
-        // ======================================
-
-        resultsElement.innerHTML += `
-
-            <div class="audit-section">
-
-                <h3>Issues Found</h3>
-
-                ${
-                    productFindingsHtml
-                        ? `
-                            <h4>Product Issues</h4>
-                            ${productFindingsHtml}
-                          `
-                        : ""
-                }
-
-                ${
-                    generalFindingsHtml
-                        ? `
-                            <h4>Store-Wide Issues</h4>
-                            ${generalFindingsHtml}
-                          `
-
-    // ==========================================
-    // RENDER FINDINGS
-    // ==========================================
-
-    function renderFindings(findings) {
-
-        if (!resultsElement) {
-            return;
-        }
-
-        if (
-            !Array.isArray(findings) ||
-            findings.length === 0
-        ) {
-            return;
-        }
-
-        const productGroups = new Map();
-        const generalFindings = [];
-
-        // ======================================
-        // ORGANIZE FINDINGS BY PRODUCT
-        // ======================================
-
-        findings.forEach((finding) => {
-
-            if (typeof finding === "string") {
-
-                generalFindings.push({
-                    message: finding,
-                    category: "General",
-                    severity: "info"
-                });
-
-                return;
-
             }
 
             if (!finding || typeof finding !== "object") {
@@ -810,17 +505,16 @@ document.addEventListener("DOMContentLoaded", () => {
                         title: productTitle,
                         id: productId,
                         imageUrl: finding.productImage || null,
-                        imageAlt: finding.productImageAlt || productTitle,
+                        imageAlt:
+                            finding.productImageAlt || productTitle,
                         issues: []
                     });
-
                 }
 
                 const product =
                     productGroups.get(productId);
 
-                // Preserve image information
-                // if it is available on a finding.
+                // Preserve product image information.
 
                 if (
                     !product.imageUrl &&
@@ -832,7 +526,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     product.imageAlt =
                         finding.productImageAlt || productTitle;
-
                 }
 
                 product.issues.push(finding);
@@ -840,9 +533,7 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
 
                 generalFindings.push(finding);
-
             }
-
         });
 
         // ======================================
@@ -857,15 +548,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         productGroups.forEach((product) => {
 
-            // Extract numeric Shopify product ID
-
             const idMatch =
                 String(product.id).match(
                     /(?:gid:\/\/shopify\/Product\/)?(\d+)$/
                 );
 
             let productLink = "";
-
             let productPreview = "";
 
             if (validShop && idMatch) {
@@ -873,8 +561,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const productUrl =
                     `https://${shop}/admin/products/${idMatch[1]}`;
 
-                // Use actual Shopify featured image
-                // as the clickable product link.
+                // Display the actual Shopify product image.
 
                 if (
                     typeof product.imageUrl === "string" &&
@@ -896,7 +583,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
                             <img
                                 src="${escapeHtml(product.imageUrl)}"
-                                alt="${escapeHtml(product.imageAlt || product.title)}"
+                                alt="${escapeHtml(
+                                    product.imageAlt || product.title
+                                )}"
                                 loading="lazy"
                                 style="
                                     width: 90px;
@@ -928,10 +617,12 @@ document.addEventListener("DOMContentLoaded", () => {
                         </a>
 
                     `;
-
                 }
-
             }
+
+            // ==================================
+            // PRODUCT ISSUE DETAILS
+            // ==================================
 
             const issuesHtml =
                 product.issues.map((finding) => {
@@ -977,6 +668,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 }).join("");
 
+            // ==================================
+            // PRODUCT FINDING CARD
+            // ==================================
+
             productFindingsHtml += `
 
                 <div class="finding">
@@ -994,7 +689,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
 
             `;
-
         });
 
         // ======================================
@@ -1046,8 +740,15 @@ document.addEventListener("DOMContentLoaded", () => {
             }).join("");
 
         // ======================================
-        // DISPLAY RESULTS
+        // DISPLAY FINDINGS
         // ======================================
+
+        if (
+            !productFindingsHtml &&
+            !generalFindingsHtml
+        ) {
+            return;
+        }
 
         resultsElement.innerHTML += `
 
@@ -1076,7 +777,6 @@ document.addEventListener("DOMContentLoaded", () => {
             </div>
 
         `;
-
     }
 
     // ==========================================
@@ -1085,9 +785,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function renderRecommendations(recommendations) {
 
-        if (!resultsElement) {
-            return;
-        }
+        if (!resultsElement) return;
 
         if (
             !Array.isArray(recommendations) ||
@@ -1116,7 +814,13 @@ document.addEventListener("DOMContentLoaded", () => {
                         </div>
 
                     `;
+                }
 
+                if (
+                    !recommendation ||
+                    typeof recommendation !== "object"
+                ) {
+                    return "";
                 }
 
                 const title =
@@ -1142,8 +846,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div class="recommendation">
 
                         <strong>
-                            💡
-                            ${escapeHtml(title)}
+                            💡 ${escapeHtml(title)}
                         </strong>
 
                         ${
@@ -1188,6 +891,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             }).join("");
 
+        if (!recommendationsHtml) return;
+
         resultsElement.innerHTML += `
 
             <div class="audit-section">
@@ -1199,18 +904,15 @@ document.addEventListener("DOMContentLoaded", () => {
             </div>
 
         `;
-
     }
 
-    // ==========================================
+        // ==========================================
     // RENDER AUDIT RESULTS
     // ==========================================
 
     function renderAuditResults(data) {
 
-        if (!resultsElement) {
-            return;
-        }
+        if (!resultsElement) return;
 
         resultsElement.innerHTML = "";
 
@@ -1229,12 +931,11 @@ document.addEventListener("DOMContentLoaded", () => {
             `;
 
             return;
-
         }
 
-        // ==========================================
+        // ======================================
         // AUDIT SCORE
-        // ==========================================
+        // ======================================
 
         const score =
             data.score ??
@@ -1269,20 +970,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
 
             `;
-
         }
 
-        // ==========================================
+        // ======================================
         // SUMMARY
-        // ==========================================
-if (
+        // ======================================
+
+        if (
             data.summary &&
             typeof data.summary === "object"
         ) {
 
             const summary = data.summary;
 
-            // Update Compliance Audit Status
+            // Update Compliance Audit Status.
 
             if (complianceStatusElement) {
 
@@ -1297,9 +998,7 @@ if (
 
                     complianceStatusElement.innerHTML =
                         "🟡 Currently unavailable — Shopify policy access could not be confirmed.";
-
                 }
-
             }
 
             resultsElement.innerHTML += `
@@ -1310,22 +1009,30 @@ if (
 
                     <p>
                         <strong>Total Products:</strong>
-                        ${escapeHtml(summary.totalProducts ?? 0)}
+                        ${escapeHtml(
+                            summary.totalProducts ?? 0
+                        )}
                     </p>
 
                     <p>
                         <strong>Products With Issues:</strong>
-                        ${escapeHtml(summary.productsWithIssues ?? 0)}
+                        ${escapeHtml(
+                            summary.productsWithIssues ?? 0
+                        )}
                     </p>
 
                     <p>
                         <strong>Policies Found:</strong>
-                        ${escapeHtml(summary.policiesFound ?? 0)}
+                        ${escapeHtml(
+                            summary.policiesFound ?? 0
+                        )}
                     </p>
 
                     <p>
                         <strong>Policies Missing:</strong>
-                        ${escapeHtml(summary.policiesMissing ?? 0)}
+                        ${escapeHtml(
+                            summary.policiesMissing ?? 0
+                        )}
                     </p>
 
                 </div>
@@ -1347,12 +1054,11 @@ if (
                 </div>
 
             `;
-
         }
 
-        // ==========================================
+        // ======================================
         // FINDINGS
-        // ==========================================
+        // ======================================
 
         renderFindings(
             data.findings ||
@@ -1360,9 +1066,9 @@ if (
             []
         );
 
-        // ==========================================
+        // ======================================
         // RECOMMENDATIONS
-        // ==========================================
+        // ======================================
 
         renderRecommendations(
             data.recommendations ||
@@ -1370,9 +1076,9 @@ if (
             []
         );
 
-        // ==========================================
+        // ======================================
         // FALLBACK
-        // ==========================================
+        // ======================================
 
         if (
             (!Array.isArray(data.findings) ||
@@ -1407,9 +1113,7 @@ ${escapeHtml(
                 </div>
 
             `;
-
         }
-
     }
 
     // ==========================================
@@ -1429,7 +1133,6 @@ ${escapeHtml(
             );
 
             return;
-
         }
 
         if (auditButton) {
@@ -1438,7 +1141,6 @@ ${escapeHtml(
 
             auditButton.innerText =
                 "🔍 Running Audit...";
-
         }
 
         if (resultsElement) {
@@ -1456,7 +1158,6 @@ ${escapeHtml(
                 </div>
 
             `;
-
         }
 
         try {
@@ -1474,7 +1175,6 @@ ${escapeHtml(
                 throw new Error(
                     `Audit request returned ${response.status}`
                 );
-
             }
 
             const data =
@@ -1491,7 +1191,6 @@ ${escapeHtml(
                     data.error ||
                     "The audit could not be completed."
                 );
-
             }
 
             renderAuditResults(data);
@@ -1522,7 +1221,6 @@ ${escapeHtml(
                     </div>
 
                 `;
-
             }
 
         } finally {
@@ -1533,12 +1231,9 @@ ${escapeHtml(
 
                 auditButton.innerText =
                     "🔍 Run Store Audit";
-
             }
-
         }
-
-                    }
+    }
 
     // ==========================================
     // BUTTON EVENTS
@@ -1550,7 +1245,6 @@ ${escapeHtml(
             "click",
             connectShopify
         );
-
     }
 
     if (trialButton) {
@@ -1559,7 +1253,6 @@ ${escapeHtml(
             "click",
             startTrial
         );
-
     }
 
     if (auditButton) {
@@ -1568,7 +1261,6 @@ ${escapeHtml(
             "click",
             runStoreAudit
         );
-
     }
 
     // ==========================================
@@ -1607,7 +1299,6 @@ ${escapeHtml(
                     "✅ Shopify token exchange:",
                     data
                 );
-
             }
 
         } catch (error) {
@@ -1616,7 +1307,6 @@ ${escapeHtml(
                 "⚠️ Shopify token exchange error:",
                 error
             );
-
         }
 
         await checkServerStatus();
@@ -1630,11 +1320,8 @@ ${escapeHtml(
         console.log(
             "✅ Auditly Pro dashboard initialized"
         );
-
     }
 
     initializeDashboard();
 
 });
-
-                        
