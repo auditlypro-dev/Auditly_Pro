@@ -692,6 +692,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         
+        
         // ======================================
         // RENDER GENERAL / STORE-WIDE FINDINGS
         // ======================================
@@ -725,15 +726,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
                         const validPolicyLink =
                             actionUrl.protocol === "https:" &&
-                            /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(
-                                actionUrl.hostname
-                            ) &&
-                            const validPolicyLink =
-    actionUrl.protocol === "https:" &&
-    actionUrl.hostname === "admin.shopify.com" &&
-    /^\/store\/[a-z0-9-]+\/settings\/legal\/?$/i.test(
-        actionUrl.pathname
-    );
+                            actionUrl.hostname === "admin.shopify.com" &&
+                            /^\/store\/[a-z0-9-]+\/settings\/legal\/?$/i.test(
+                                actionUrl.pathname
+                            );
 
                         if (validPolicyLink) {
 
