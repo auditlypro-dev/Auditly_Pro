@@ -691,6 +691,7 @@ document.addEventListener("DOMContentLoaded", () => {
             `;
         });
 
+        
         // ======================================
         // RENDER GENERAL / STORE-WIDE FINDINGS
         // ======================================
@@ -710,6 +711,63 @@ document.addEventListener("DOMContentLoaded", () => {
                     finding.issue ||
                     finding.title ||
                     "Issue Found";
+
+                // Safely validate Shopify policy links.
+
+                let actionLinkHtml = "";
+
+                if (
+                    typeof finding.actionUrl === "string"
+                ) {
+                    try {
+                        const actionUrl =
+                            new URL(finding.actionUrl);
+
+                        const validPolicyLink =
+                            actionUrl.protocol === "https:" &&
+                            /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(
+                                actionUrl.hostname
+                            ) &&
+                            actionUrl.pathname ===
+                                "/admin/settings/policies";
+
+                        if (validPolicyLink) {
+
+                            const actionLabel =
+                                finding.actionLabel ||
+                                "Review policy in Shopify Admin";
+
+                            actionLinkHtml = `
+
+                                <p style="margin-top: 10px;">
+
+                                    <a
+                                        href="${escapeHtml(actionUrl.href)}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        style="
+                                            display: inline-block;
+                                            color: #008060;
+                                            font-weight: 600;
+                                            text-decoration: underline;
+                                        "
+                                    >
+                                        ${escapeHtml(actionLabel)} ↗
+                                    </a>
+
+                                </p>
+
+                            `;
+                        }
+
+                    } catch (error) {
+
+                        console.warn(
+                            "Invalid policy action URL:",
+                            error
+                        );
+                    }
+                }
 
                 return `
 
@@ -733,11 +791,14 @@ document.addEventListener("DOMContentLoaded", () => {
                             ${escapeHtml(severity)}
                         </small>
 
+                        ${actionLinkHtml}
+
                     </div>
 
                 `;
 
             }).join("");
+
 
         // ======================================
         // DISPLAY FINDINGS
