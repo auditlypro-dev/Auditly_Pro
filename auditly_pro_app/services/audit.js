@@ -400,7 +400,7 @@ const storeHandle = shopDomain.replace(
 
 const policySettingsUrl =
     /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shopDomain)
-        ? `https://admin.shopify.com/store/${storeHandle}/settings/policies`
+        ? `https://admin.shopify.com/store/${storeHandle}/settings/legal`
         : null;
 
     // Permission unavailable
