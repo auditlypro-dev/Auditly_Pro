@@ -728,8 +728,12 @@ document.addEventListener("DOMContentLoaded", () => {
                             /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(
                                 actionUrl.hostname
                             ) &&
-                            actionUrl.pathname ===
-                                "/admin/settings/policies";
+                            const validPolicyLink =
+    actionUrl.protocol === "https:" &&
+    actionUrl.hostname === "admin.shopify.com" &&
+    /^\/store\/[a-z0-9-]+\/settings\/legal\/?$/i.test(
+        actionUrl.pathname
+    );
 
                         if (validPolicyLink) {
 
