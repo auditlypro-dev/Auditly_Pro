@@ -390,9 +390,17 @@ function auditPolicies(policyResult, shop) {
     let policiesMissing = 0;
     let policiesWithWeakContent = 0;
 
-    const shopDomain = String(shop || "").trim().toLowerCase();
-    const policySettingsUrl = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shopDomain)
-        ? `https://${shopDomain}/admin/settings/policies`
+
+const shopDomain = String(shop || "").trim().toLowerCase();
+
+const storeHandle = shopDomain.replace(
+    /\.myshopify\.com$/i,
+    ""
+);
+
+const policySettingsUrl =
+    /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shopDomain)
+        ? `https://admin.shopify.com/store/${storeHandle}/settings/policies`
         : null;
 
     // Permission unavailable
