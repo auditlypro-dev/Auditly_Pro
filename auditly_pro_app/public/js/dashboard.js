@@ -558,9 +558,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (validShop && idMatch) {
 
-                const productUrl =
-                    `https://${shop}/admin/products/${idMatch[1]}`;
+                const storeHandle =
+    shop.replace(/\.myshopify\.com$/i, "");
 
+const productUrl =
+    `https://admin.shopify.com/store/${storeHandle}/products/${idMatch[1]}`;
                 // Display the actual Shopify product image.
 
                 if (
