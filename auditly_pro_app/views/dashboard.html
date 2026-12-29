@@ -3,7 +3,6 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
 
     <meta
@@ -31,170 +30,620 @@
 
 <body>
 
-<header class="dashboard-header">
+<div class="dashboard-shell">
 
-    <img
-        src="/images/auditly-pro-logo.jpg"
-        alt="Auditly Pro"
-        class="logo-top"
+    <!-- LEFT SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="brand-area">
+
+            <img
+                src="/images/auditly-pro-logo.jpg"
+                alt="Auditly Pro"
+                class="sidebar-logo"
+            >
+
+            <p class="brand-tagline">
+                Less Guesswork.<br>
+                Better Business.
+            </p>
+
+        </div>
+
+        <nav class="sidebar-navigation">
+
+            <a
+                href="#dashboard"
+                class="nav-item active"
+            >
+                <span>⌂</span>
+                Dashboard
+            </a>
+
+            <a
+                href="#audit-history"
+                class="nav-item"
+            >
+                <span>◷</span>
+                Scan History
+            </a>
+
+            <a
+                href="#recommendations"
+                class="nav-item"
+            >
+                <span>♙</span>
+                Recommendations
+            </a>
+
+            <a
+                href="#products"
+                class="nav-item"
+            >
+                <span>▣</span>
+                Products
+            </a>
+
+            <a
+                href="#policies"
+                class="nav-item"
+            >
+                <span>▤</span>
+                Policies
+            </a>
+
+            <a
+                href="#integrations"
+                class="nav-item"
+            >
+                <span>✣</span>
+                Apps &amp; Integrations
+            </a>
+
+            <a
+                href="#settings"
+                class="nav-item"
+            >
+                <span>⚙</span>
+                Settings
+            </a>
+
+            <a
+                href="#support"
+                class="nav-item"
+            >
+                <span>?</span>
+                Help &amp; Support
+            </a>
+
+        </nav>
+
+        <!-- SUBSCRIPTION -->
+
+        <div class="sidebar-plan">
+
+            <div class="plan-heading">
+                <span class="crown-icon">♛</span>
+
+                <strong>Pro Plan</strong>
+            </div>
+
+            <div id="subscription">
+                Checking subscription status...
+            </div>
+
+            <div id="billingPlan">
+
+                <strong>$27/month</strong>
+
+                <p>7-day free trial</p>
+
+                <button
+                    id="start-trial"
+                    type="button"
+                    class="trial-button"
+                >
+                    Start Free Trial
+                </button>
+
+            </div>
+
+            <div id="billingMessage"></div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN DASHBOARD -->
+
+    <main
+        class="main-content"
+        id="dashboard"
     >
 
-    <p>
-        Shopify Store Compliance, SEO & Optimization Audits
-    </p>
+        <!-- TOP STATUS BAR -->
 
-</header>
+        <div class="topbar">
 
-<main>
+            <div class="topbar-left">
 
-    <!-- SYSTEM STATUS -->
+                <span class="system-indicator">
+                    <span class="online-dot"></span>
 
-    <section class="card">
+                    <span id="status">
+                        Checking server...
+                    </span>
+                </span>
 
-        <h2>System Status</h2>
+                <span class="topbar-divider">|</span>
 
-        <div id="status">
-            Checking server...
+                <div class="shop-selector">
+
+                    <span class="shop-icon">S</span>
+
+                    <span id="shop">
+                        Checking Shopify connection...
+                    </span>
+
+                </div>
+
+            </div>
+
+            <div class="profile-icon">
+                <span>●</span>
+            </div>
+
         </div>
 
-    </section>
 
-    <!-- SHOPIFY CONNECTION -->
+        <!-- WELCOME HEADER -->
 
-    <section class="card">
+        <section class="welcome-section">
 
-        <h2>Shopify Store Connection</h2>
+            <div class="welcome-copy">
 
-        <div id="shop">
-            Checking Shopify connection...
-        </div>
+                <h1>
+                    Welcome to Auditly Pro
+                </h1>
 
-        <br>
+                <p>
+                    Keep your store compliant, optimized and ready to grow.
+                </p>
 
-        <button
-            id="connect-shopify"
-            type="button"
-        >
-            🔗 Connect Shopify Store
-        </button>
-
-    </section>
-
-    <!-- BILLING -->
-
-    <section
-        class="card"
-        id="billingCard"
-    >
-
-        <h2>💳 Auditly Pro Subscription</h2>
-
-        <div id="subscription">
-            Checking subscription status...
-        </div>
-
-        <br>
-
-        <div
-            id="billingPlan"
-            style="
-                padding:15px;
-                border:1px solid #ddd;
-                border-radius:8px;
-            "
-        >
-
-            <strong>Auditly Pro</strong>
-
-            <br><br>
-
-            <strong>$27/month</strong>
-
-            <br>
-
-            7-day free trial
-
-            <br><br>
+            </div>
 
             <button
-                id="start-trial"
+                id="run-audit"
                 type="button"
+                class="primary-audit-button"
             >
-                🚀 Start 7-Day Free Trial
+
+                <span>▶</span>
+
+                Run New Audit
+
+                <span>→</span>
+
             </button>
 
-        </div>
+        </section>
+
+
+        <!-- DASHBOARD OVERVIEW -->
+
+        <section class="overview-grid">
+
+            <!-- STORE HEALTH -->
+
+            <div class="health-card">
+
+                <div class="health-score-area">
+
+                    <div class="score-ring">
+
+                        <div class="score-inner">
+
+                            <strong id="dashboard-score">
+                                —
+                            </strong>
+
+                            <span>/100</span>
+
+                            <div
+                                class="score-rating"
+                                id="dashboard-rating"
+                            >
+                                Awaiting Audit
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="health-divider"></div>
+
+                <div class="health-description">
+
+                    <h2>
+                        Your Store Health
+                        <span>is Looking Good!</span>
+                    </h2>
+
+                    <p id="health-message">
+                        Run your first audit to discover
+                        your store's health and improvement
+                        opportunities.
+                    </p>
+
+                    <a
+                        href="#audit-results"
+                        class="report-link"
+                    >
+                        View Full Report →
+                    </a>
+
+                </div>
+
+            </div>
+
+
+            <!-- PRODUCTS -->
+
+            <div
+                class="stat-card products-stat"
+                id="products"
+            >
+
+                <div class="stat-icon">▣</div>
+
+                <strong id="products-count">—</strong>
+
+                <p>
+                    Products<br>
+                    Scanned
+                </p>
+
+                <span class="stat-caption">
+                    Shopify Products
+                </span>
+
+                <div class="stat-wave blue-wave"></div>
+
+            </div>
+
+
+            <!-- POLICIES -->
+
+            <div
+                class="stat-card policies-stat"
+                id="policies"
+            >
+
+                <div class="stat-icon">⬡</div>
+
+                <strong id="policies-count">—</strong>
+
+                <p>
+                    Policies<br>
+                    Checked
+                </p>
+
+                <span class="stat-caption">
+                    Compliance
+                </span>
+
+                <div class="stat-wave purple-wave"></div>
+
+            </div>
+
+
+            <!-- APPS -->
+
+            <div
+                class="stat-card apps-stat"
+                id="integrations"
+            >
+
+                <div class="stat-icon">✣</div>
+
+                <strong id="apps-count">—</strong>
+
+                <p>
+                    Apps<br>
+                    Reviewed
+                </p>
+
+                <span class="stat-caption">
+                    Integrations
+                </span>
+
+                <div class="stat-wave teal-wave"></div>
+
+            </div>
+
+
+            <!-- CRITICAL ISSUES -->
+
+            <div class="stat-card critical-stat">
+
+                <div class="stat-icon">★</div>
+
+                <strong id="critical-count">—</strong>
+
+                <p>
+                    Critical<br>
+                    Issues
+                </p>
+
+                <span
+                    class="stat-caption"
+                    id="critical-message"
+                >
+                    Awaiting Audit
+                </span>
+
+                <div class="stat-wave gold-wave"></div>
+
+            </div>
+
+        </section>
+
+
+        <!-- LOWER DASHBOARD -->
+
+        <section class="lower-grid">
+
+            <!-- AUDIT PERFORMANCE -->
+
+            <div
+                class="dashboard-panel performance-panel"
+                id="audit-history"
+            >
+
+                <div class="panel-heading">
+
+                    <h2>
+                        <span class="heading-icon">▥</span>
+                        Audit Performance
+                    </h2>
+
+                    <span class="scan-selector">
+                        Last 6 Scans
+                        <span>⌄</span>
+                    </span>
+
+                </div>
+
+                <div class="chart-container">
+
+                    <div class="chart-y-labels">
+                        <span>100</span>
+                        <span>75</span>
+                        <span>50</span>
+                    </div>
+
+                    <div class="chart-area">
+
+                        <svg
+                            id="audit-chart"
+                            viewBox="0 0 420 160"
+                            preserveAspectRatio="none"
+                            role="img"
+                            aria-label="Audit performance history"
+                        >
+
+                            <line
+                                x1="0"
+                                y1="15"
+                                x2="420"
+                                y2="15"
+                                class="chart-grid-line"
+                            />
+
+                            <line
+                                x1="0"
+                                y1="75"
+                                x2="420"
+                                y2="75"
+                                class="chart-grid-line"
+                            />
+
+                            <line
+                                x1="0"
+                                y1="135"
+                                x2="420"
+                                y2="135"
+                                class="chart-grid-line"
+                            />
+
+                            <text
+                                x="210"
+                                y="85"
+                                text-anchor="middle"
+                                class="chart-empty-label"
+                            >
+                                Run audits to build your history
+                            </text>
+
+                        </svg>
+
+                        <div
+                            class="chart-score"
+                            id="chart-score"
+                        ></div>
+
+                    </div>
+
+                </div>
+
+                <div
+                    class="chart-dates"
+                    id="chart-dates"
+                >
+                    <span>Scan history</span>
+                </div>
+
+            </div>
+
+
+            <!-- RECOMMENDATIONS -->
+
+            <div
+                class="dashboard-panel recommendations-panel"
+                id="recommendations"
+            >
+
+                <div class="panel-heading">
+
+                    <h2>
+                        <span class="heading-icon">♙</span>
+                        Top Recommendations
+                    </h2>
+
+                    <a
+                        href="#audit-results"
+                        class="view-all-link"
+                    >
+                        View All →
+                    </a>
+
+                </div>
+
+                <div
+                    id="top-recommendations"
+                    class="top-recommendations"
+                >
+
+                    <div class="empty-recommendations">
+
+                        Run an audit to receive
+                        personalized recommendations.
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- PROMOTIONAL PANEL -->
+
+            <div class="promotion-panel">
+
+                <div class="promotion-content">
+
+                    <h2>
+                        Stay Ahead
+                        <br>
+                        with Auditly Pro
+                    </h2>
+
+                    <p>
+                        Regular audits help you
+                        avoid issues and grow faster.
+                    </p>
+
+                    <button
+                        type="button"
+                        class="promotion-button"
+                        id="promotion-audit"
+                    >
+                        Run New Audit →
+                    </button>
+
+                </div>
+
+                <div class="promotion-shield">
+                    <span>✓</span>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- CONNECTION AND COMPLIANCE DETAILS -->
+
+        <section class="system-details">
+
+            <div class="dashboard-panel">
+
+                <h2>Shopify Connection</h2>
+
+                <div id="connect-status">
+                    Checking connection...
+                </div>
+
+                <button
+                    id="connect-shopify"
+                    type="button"
+                    class="secondary-button"
+                >
+                    🔗 Connect Shopify Store
+                </button>
+
+            </div>
+
+            <div class="dashboard-panel">
+
+                <h2>Compliance Audit Availability</h2>
+
+                <div id="compliance-status">
+                    Checking compliance audit availability...
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- FULL AUDIT RESULTS -->
+
+        <section
+            class="dashboard-panel full-results-panel"
+            id="audit-results-panel"
+        >
+
+            <h2>Full Audit Results</h2>
+
+            <div id="audit-results">
+
+                No audit has been started.
+
+            </div>
+
+        </section>
+
+
+        <!-- SETTINGS AND SUPPORT ANCHORS -->
 
         <div
-            id="billingMessage"
-            style="margin-top:15px;"
+            id="settings"
+            class="section-anchor"
         ></div>
 
-    </section>
+        <div
+            id="support"
+            class="section-anchor"
+        ></div>
 
-    
-<!-- COMPLIANCE AUDIT STATUS -->
 
-<section class="card">
+        <!-- FOOTER -->
 
-    <h2>🛡️ Compliance Audit</h2>
+        <footer class="dashboard-footer">
 
-    <div id="compliance-status">
-        Checking compliance audit availability...
-    </div>
+            © 2026 Auditly Pro
 
-</section>
-    
+        </footer>
 
-    <!-- STORE AUDIT -->
+    </main>
 
-    <section class="card">
+</div>
 
-        <h2>Store Audit</h2>
-
-        <p>
-            Analyze your Shopify store for compliance,
-            SEO, optimization, and improvement opportunities.
-        </p>
-
-        <button
-            id="run-audit"
-            type="button"
-        >
-            🔍 Run Store Audit
-        </button>
-
-    </section>
-
-    <!-- AUDIT RESULTS -->
-
-    <section class="card">
-
-        <h2>Audit Results</h2>
-
-        <div id="audit-results">
-            No audit has been started.
-        </div>
-
-    </section>
-
-</main>
-
-<!-- FOOTER -->
-
-<footer class="dashboard-footer">
-
-    <img
-        src="/images/auditly-pro-logo.jpg"
-        alt="Auditly Pro"
-        class="logo-bottom"
-    >
-
-    <p>
-        © 2026 Auditly Pro
-    </p>
-
-</footer>
 
 <!-- DASHBOARD JAVASCRIPT -->
 
