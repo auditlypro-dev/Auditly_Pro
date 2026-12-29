@@ -1,15 +1,12 @@
+
 // ==========================================
-// AUDITLY PRO DASHBOARD JAVASCRIPT
+// AUDITLY PRO
+// PREMIUM DASHBOARD JAVASCRIPT
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    console.log("🚀 Auditly Pro dashboard.js loaded");
-
-    console.log(
-        "Shopify App Bridge:",
-        window.shopify
-    );
+    console.log("🚀 Auditly Pro dashboard loaded");
 
     // ==========================================
     // ELEMENTS
@@ -20,6 +17,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const shopElement =
         document.getElementById("shop");
+
+    const connectStatus =
+        document.getElementById("connect-status");
 
     const subscriptionElement =
         document.getElementById("subscription");
@@ -39,8 +39,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const auditButton =
         document.getElementById("run-audit");
 
+    const promotionButton =
+        document.getElementById("promotion-audit");
+
     // ==========================================
-    // GET SHOP PARAMETER
+    // SHOP PARAMETER
     // ==========================================
 
     const params =
@@ -73,7 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ==========================================
-    // CHECK SERVER STATUS
+    // SERVER STATUS
     // ==========================================
 
     async function checkServerStatus() {
@@ -91,26 +94,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
             }
 
-            const data =
-                await response.json();
+            await response.json();
 
-            console.log("Server status:", data);
-
-            statusElement.innerHTML = "🟢 Online";
+            statusElement.innerHTML =
+                "System Online";
 
         } catch (error) {
 
-            console.error(
-                "Server status error:",
-                error
-            );
+            console.error("Server status:", error);
 
-            statusElement.innerHTML = "🔴 Offline";
+            statusElement.innerHTML =
+                "Server Offline";
         }
     }
 
     // ==========================================
-    // CHECK SHOPIFY CONNECTION
+    // SHOPIFY CONNECTION
     // ==========================================
 
     async function checkShopifyConnection() {
@@ -120,7 +119,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!shop) {
 
             shopElement.innerHTML =
-                "⚠️ Shopify store not connected";
+                "Shopify Store Not Connected";
+
+            if (connectStatus) {
+                connectStatus.innerHTML =
+                    "Connect your Shopify store to begin.";
+            }
 
             return;
         }
@@ -148,31 +152,47 @@ document.addEventListener("DOMContentLoaded", () => {
                 data.success === true
             ) {
 
+                const storeName =
+                    data.shop || shop;
+
                 shopElement.innerHTML =
-                    `🟢 Connected: ${escapeHtml(
-                        data.shop || shop
-                    )}`;
+                    `🟢 ${escapeHtml(storeName)}`;
+
+                if (connectStatus) {
+
+                    connectStatus.innerHTML =
+                        `🟢 Connected: ${escapeHtml(storeName)}`;
+                }
 
             } else {
 
                 shopElement.innerHTML =
-                    "🔴 Shopify store not connected";
+                    "Shopify Not Connected";
+
+                if (connectStatus) {
+
+                    connectStatus.innerHTML =
+                        "🔴 Shopify connection not confirmed.";
+                }
             }
 
         } catch (error) {
 
-            console.error(
-                "Shopify connection error:",
-                error
-            );
+            console.error("Shopify connection:", error);
 
             shopElement.innerHTML =
                 `🟡 ${escapeHtml(shop)}`;
+
+            if (connectStatus) {
+
+                connectStatus.innerHTML =
+                    `🟡 ${escapeHtml(shop)}`;
+            }
         }
     }
 
     // ==========================================
-    // CHECK COMPLIANCE AUDIT AVAILABILITY
+    // COMPLIANCE AVAILABILITY
     // ==========================================
 
     async function checkComplianceAvailability() {
@@ -182,13 +202,13 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!shop) {
 
             complianceStatusElement.innerHTML =
-                "⚠️ Connect your Shopify store first.";
+                "Connect your Shopify store first.";
 
             return;
         }
 
         complianceStatusElement.innerHTML =
-            "🔄 Checking compliance audit availability...";
+            "Checking compliance availability...";
 
         try {
 
@@ -207,7 +227,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 await response.json();
 
             console.log(
-                "Compliance audit availability:",
+                "Compliance availability:",
                 data
             );
 
@@ -230,18 +250,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch (error) {
 
-            console.error(
-                "Compliance availability error:",
-                error
-            );
+            console.error("Compliance status:", error);
 
             complianceStatusElement.innerHTML =
-                "🟡 Unable to verify compliance audit availability.";
+                "🟡 Unable to verify compliance availability.";
         }
     }
 
     // ==========================================
-    // CHECK SUBSCRIPTION
+    // SUBSCRIPTION
     // ==========================================
 
     async function checkSubscription() {
@@ -251,7 +268,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!shop) {
 
             subscriptionElement.innerHTML =
-                "⚠️ Connect your Shopify store first.";
+                "Connect your Shopify store first.";
 
             if (trialButton) {
                 trialButton.style.display = "";
@@ -276,10 +293,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const data =
                 await response.json();
 
-            console.log(
-                "Subscription status:",
-                data
-            );
+            console.log("Subscription:", data);
 
             if (
                 data.active === true ||
@@ -287,7 +301,7 @@ document.addEventListener("DOMContentLoaded", () => {
             ) {
 
                 subscriptionElement.innerHTML =
-                    "🟢 Auditly Pro subscription active";
+                    "🟢 Subscription Active";
 
                 if (trialButton) {
                     trialButton.style.display = "none";
@@ -296,7 +310,7 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
 
                 subscriptionElement.innerHTML =
-                    "🟡 No active subscription";
+                    "🟡 No Active Subscription";
 
                 if (trialButton) {
                     trialButton.style.display = "";
@@ -305,10 +319,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch (error) {
 
-            console.error(
-                "Subscription status error:",
-                error
-            );
+            console.error("Subscription status:", error);
 
             subscriptionElement.innerHTML =
                 "🟡 Subscription status unavailable";
@@ -320,12 +331,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ==========================================
-    // CONNECT SHOPIFY STORE
+    // CONNECT SHOPIFY
     // ==========================================
 
     function connectShopify() {
-
-        console.log("Connect Shopify clicked");
 
         let storeName = shop;
 
@@ -365,8 +374,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // ==========================================
 
     async function startTrial() {
-
-        console.log("Start free trial clicked");
 
         if (!shop) {
 
@@ -411,7 +418,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (subscriptionElement) {
 
                     subscriptionElement.innerHTML =
-                        "🟢 Auditly Pro subscription active";
+                        "🟢 Subscription Active";
                 }
 
                 if (trialButton) {
@@ -435,10 +442,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch (error) {
 
-            console.error(
-                "Billing error:",
-                error
-            );
+            console.error("Billing error:", error);
 
             alert(
                 error.message ||
@@ -450,13 +454,294 @@ document.addEventListener("DOMContentLoaded", () => {
                 trialButton.disabled = false;
 
                 trialButton.innerText =
-                    "🚀 Start 7-Day Free Trial";
+                    "Start Free Trial";
             }
         }
     }
 
-        // ==========================================
-    // RENDER FINDINGS
+    // ==========================================
+    // UPDATE DASHBOARD STATISTICS
+    // ==========================================
+
+    function updateDashboardStats(data) {
+
+        if (!data) return;
+
+        const summary =
+            data.summary &&
+            typeof data.summary === "object"
+                ? data.summary
+                : {};
+
+        const score =
+            data.score ??
+            data.auditScore ??
+            data.overallScore;
+
+        // SCORE
+
+        const scoreElement =
+            document.getElementById("dashboard-score");
+
+        const ratingElement =
+            document.getElementById("dashboard-rating");
+
+        if (
+            scoreElement &&
+            score !== undefined &&
+            score !== null
+        ) {
+
+            scoreElement.textContent = score;
+
+            const numericScore =
+                Number(score);
+
+            const ring =
+                document.querySelector(".score-ring");
+
+            if (
+                ring &&
+                Number.isFinite(numericScore)
+            ) {
+
+                const safeScore =
+                    Math.max(
+                        0,
+                        Math.min(100, numericScore)
+                    );
+
+                ring.style.background =
+                    `conic-gradient(
+                        #12ad79 ${safeScore * 3.6}deg,
+                        #dceee8 ${safeScore * 3.6}deg
+                    )`;
+            }
+        }
+
+        if (ratingElement) {
+
+            ratingElement.textContent =
+                data.rating ||
+                (
+                    Number(score) >= 90
+                        ? "✓ Excellent"
+                        : "Audit Complete"
+                );
+        }
+
+        // STORE HEALTH MESSAGE
+
+        const healthMessage =
+            document.getElementById("health-message");
+
+        if (healthMessage) {
+
+            const issueCount =
+                Array.isArray(data.findings)
+                    ? data.findings.length
+                    : Array.isArray(data.issues)
+                        ? data.issues.length
+                        : 0;
+
+            healthMessage.textContent =
+                `${issueCount} reported findings. Review your audit results and recommendations below.`;
+        }
+
+        // PRODUCTS
+
+        const productsCount =
+            document.getElementById("products-count");
+
+        if (
+            productsCount &&
+            summary.totalProducts !== undefined
+        ) {
+
+            productsCount.textContent =
+                summary.totalProducts;
+        }
+
+        // POLICIES
+
+        const policiesCount =
+            document.getElementById("policies-count");
+
+        if (
+            policiesCount &&
+            summary.policiesFound !== undefined
+        ) {
+
+            policiesCount.textContent =
+                summary.policiesFound;
+        }
+
+        // APPS
+
+        // The current audit summary does not supply
+        // an apps-reviewed count.
+        // Leave the card as unavailable rather
+        // than inventing a number.
+
+        const appsCount =
+            document.getElementById("apps-count");
+
+        if (appsCount) {
+            appsCount.textContent = "—";
+        }
+
+        // CRITICAL ISSUES
+
+        const criticalCount =
+            document.getElementById("critical-count");
+
+        const criticalMessage =
+            document.getElementById("critical-message");
+
+        const findings =
+            [
+                ...(Array.isArray(data.findings)
+                    ? data.findings
+                    : []),
+
+                ...(Array.isArray(data.issues)
+                    ? data.issues
+                    : [])
+            ];
+
+        const criticalIssues =
+            findings.filter((finding) => {
+
+                if (
+                    !finding ||
+                    typeof finding !== "object"
+                ) {
+                    return false;
+                }
+
+                return String(
+                    finding.severity || ""
+                ).toLowerCase() === "critical";
+
+            });
+
+        if (criticalCount) {
+
+            criticalCount.textContent =
+                criticalIssues.length;
+        }
+
+        if (criticalMessage) {
+
+            criticalMessage.textContent =
+                criticalIssues.length === 0
+                    ? "No Critical Findings"
+                    : "Requires Attention";
+        }
+
+        // CHART SCORE
+
+        const chartScore =
+            document.getElementById("chart-score");
+
+        if (
+            chartScore &&
+            score !== undefined &&
+            score !== null
+        ) {
+
+            chartScore.textContent =
+                `${score}/100`;
+
+            chartScore.style.display =
+                "block";
+        }
+
+    }
+
+    // ==========================================
+    // UPDATE TOP RECOMMENDATIONS
+    // ==========================================
+
+    function updateTopRecommendations(recommendations) {
+
+        const container =
+            document.getElementById(
+                "top-recommendations"
+            );
+
+        if (!container) return;
+
+        if (
+            !Array.isArray(recommendations) ||
+            recommendations.length === 0
+        ) {
+
+            container.innerHTML = `
+                <div class="empty-recommendations">
+                    No recommendations were returned by this audit.
+                </div>
+            `;
+
+            return;
+        }
+
+        container.innerHTML =
+            recommendations.slice(0, 3).map((item) => {
+
+                const recommendation =
+                    typeof item === "string"
+                        ? item
+                        : (
+                            item.recommendation ||
+                            item.title ||
+                            item.message ||
+                            item.description ||
+                            "Review recommendation"
+                        );
+
+                const priority =
+                    typeof item === "object" &&
+                    item
+                        ? String(
+                            item.priority || "Medium"
+                        )
+                        : "Medium";
+
+                const normalizedPriority =
+                    priority.toLowerCase();
+
+                const priorityClass =
+                    normalizedPriority === "high"
+                        ? "priority-high"
+                        : normalizedPriority === "low"
+                            ? "priority-low"
+                            : "priority-medium";
+
+                return `
+                    <div class="recommendation-row">
+
+                        <span class="priority-label ${priorityClass}">
+                            ${escapeHtml(priority)}
+                        </span>
+
+                        <span class="recommendation-text">
+                            ${escapeHtml(recommendation)}
+                        </span>
+
+                        <span class="recommendation-arrow">
+                            ›
+                        </span>
+
+                    </div>
+                `;
+
+            }).join("");
+    }
+
+
+    // ==========================================
+    // RENDER PRODUCT AND GENERAL FINDINGS
     // ==========================================
 
     function renderFindings(findings) {
@@ -472,10 +757,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const productGroups = new Map();
         const generalFindings = [];
-
-        // ======================================
-        // ORGANIZE FINDINGS BY PRODUCT
-        // ======================================
 
         findings.forEach((finding) => {
 
@@ -514,8 +795,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 const product =
                     productGroups.get(productId);
 
-                // Preserve product image information.
-
                 if (
                     !product.imageUrl &&
                     finding.productImage
@@ -536,15 +815,11 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
 
-        // ======================================
-        // RENDER PRODUCT FINDINGS
-        // ======================================
-
-        let productFindingsHtml = "";
-
         const validShop =
             typeof shop === "string" &&
             /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(shop);
+
+        let productHtml = "";
 
         productGroups.forEach((product) => {
 
@@ -559,11 +834,13 @@ document.addEventListener("DOMContentLoaded", () => {
             if (validShop && idMatch) {
 
                 const storeHandle =
-    shop.replace(/\.myshopify\.com$/i, "");
+                    shop.replace(
+                        /\.myshopify\.com$/i,
+                        ""
+                    );
 
-const productUrl =
-    `https://admin.shopify.com/store/${storeHandle}/products/${idMatch[1]}`;
-                // Display the actual Shopify product image.
+                const productUrl =
+                    `https://admin.shopify.com/store/${storeHandle}/products/${idMatch[1]}`;
 
                 if (
                     typeof product.imageUrl === "string" &&
@@ -577,10 +854,6 @@ const productUrl =
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label="View ${escapeHtml(product.title)} in Shopify"
-                            style="
-                                display: inline-block;
-                                margin: 8px 0 12px;
-                            "
                         >
 
                             <img
@@ -590,13 +863,13 @@ const productUrl =
                                 )}"
                                 loading="lazy"
                                 style="
-                                    width: 90px;
-                                    height: 90px;
-                                    object-fit: contain;
-                                    border-radius: 8px;
-                                    border: 1px solid #dddddd;
-                                    background: #ffffff;
-                                    display: block;
+                                    width:90px;
+                                    height:90px;
+                                    object-fit:contain;
+                                    border-radius:8px;
+                                    border:1px solid #ddd;
+                                    background:white;
+                                    margin:8px 0;
                                 "
                             >
 
@@ -605,8 +878,6 @@ const productUrl =
                     `;
 
                 } else {
-
-                    // Fallback when no product image exists.
 
                     productLink = `
 
@@ -622,18 +893,8 @@ const productUrl =
                 }
             }
 
-            // ==================================
-            // PRODUCT ISSUE DETAILS
-            // ==================================
-
             const issuesHtml =
                 product.issues.map((finding) => {
-
-                    const category =
-                        finding.category || "General";
-
-                    const severity =
-                        finding.severity || "info";
 
                     const message =
                         finding.message ||
@@ -654,14 +915,18 @@ const productUrl =
 
                             <small>
                                 Category:
-                                ${escapeHtml(category)}
+                                ${escapeHtml(
+                                    finding.category || "General"
+                                )}
                             </small>
 
                             <br>
 
                             <small>
                                 Severity:
-                                ${escapeHtml(severity)}
+                                ${escapeHtml(
+                                    finding.severity || "info"
+                                )}
                             </small>
 
                         </div>
@@ -670,11 +935,7 @@ const productUrl =
 
                 }).join("");
 
-            // ==================================
-            // PRODUCT FINDING CARD
-            // ==================================
-
-            productFindingsHtml += `
+            productHtml += `
 
                 <div class="finding">
 
@@ -693,20 +954,8 @@ const productUrl =
             `;
         });
 
-        
-        
-        // ======================================
-        // RENDER GENERAL / STORE-WIDE FINDINGS
-        // ======================================
-
-        const generalFindingsHtml =
+        const generalHtml =
             generalFindings.map((finding) => {
-
-                const category =
-                    finding.category || "General";
-
-                const severity =
-                    finding.severity || "info";
 
                 const message =
                     finding.message ||
@@ -715,14 +964,22 @@ const productUrl =
                     finding.title ||
                     "Issue Found";
 
-                // Safely validate Shopify policy links.
+                const category =
+                    finding.category || "General";
+
+                const severity =
+                    finding.severity || "info";
 
                 let actionLinkHtml = "";
+
+                // Preserve validated Shopify policy links.
 
                 if (
                     typeof finding.actionUrl === "string"
                 ) {
+
                     try {
+
                         const actionUrl =
                             new URL(finding.actionUrl);
 
@@ -741,18 +998,12 @@ const productUrl =
 
                             actionLinkHtml = `
 
-                                <p style="margin-top: 10px;">
+                                <p style="margin-top:10px;">
 
                                     <a
                                         href="${escapeHtml(actionUrl.href)}"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        style="
-                                            display: inline-block;
-                                            color: #008060;
-                                            font-weight: 600;
-                                            text-decoration: underline;
-                                        "
                                     >
                                         ${escapeHtml(actionLabel)} ↗
                                     </a>
@@ -801,15 +1052,7 @@ const productUrl =
 
             }).join("");
 
-
-        // ======================================
-        // DISPLAY FINDINGS
-        // ======================================
-
-        if (
-            !productFindingsHtml &&
-            !generalFindingsHtml
-        ) {
+        if (!productHtml && !generalHtml) {
             return;
         }
 
@@ -820,19 +1063,19 @@ const productUrl =
                 <h3>Issues Found</h3>
 
                 ${
-                    productFindingsHtml
+                    productHtml
                         ? `
                             <h4>Product Issues</h4>
-                            ${productFindingsHtml}
+                            ${productHtml}
                           `
                         : ""
                 }
 
                 ${
-                    generalFindingsHtml
+                    generalHtml
                         ? `
                             <h4>Store-Wide Issues</h4>
-                            ${generalFindingsHtml}
+                            ${generalHtml}
                           `
                         : ""
                 }
@@ -842,8 +1085,9 @@ const productUrl =
         `;
     }
 
+
     // ==========================================
-    // RENDER RECOMMENDATIONS
+    // RENDER FULL RECOMMENDATIONS
     // ==========================================
 
     function renderRecommendations(recommendations) {
@@ -858,9 +1102,9 @@ const productUrl =
         }
 
         const recommendationsHtml =
-            recommendations.map((recommendation) => {
+            recommendations.map((item) => {
 
-                if (typeof recommendation === "string") {
+                if (typeof item === "string") {
 
                     return `
 
@@ -871,7 +1115,7 @@ const productUrl =
                             </strong>
 
                             <p>
-                                ${escapeHtml(recommendation)}
+                                ${escapeHtml(item)}
                             </p>
 
                         </div>
@@ -880,29 +1124,29 @@ const productUrl =
                 }
 
                 if (
-                    !recommendation ||
-                    typeof recommendation !== "object"
+                    !item ||
+                    typeof item !== "object"
                 ) {
                     return "";
                 }
 
                 const title =
-                    recommendation.title ||
-                    recommendation.name ||
-                    recommendation.recommendation ||
+                    item.title ||
+                    item.name ||
+                    item.recommendation ||
                     "Recommendation";
 
                 const description =
-                    recommendation.description ||
-                    recommendation.message ||
-                    recommendation.details ||
+                    item.description ||
+                    item.message ||
+                    item.details ||
                     "";
 
                 const priority =
-                    recommendation.priority || "";
+                    item.priority || "";
 
                 const category =
-                    recommendation.category || "";
+                    item.category || "";
 
                 return `
 
@@ -916,7 +1160,6 @@ const productUrl =
                             priority
                                 ? `
                                     <br>
-
                                     <small>
                                         Priority:
                                         ${escapeHtml(priority)}
@@ -929,7 +1172,6 @@ const productUrl =
                             category
                                 ? `
                                     <br>
-
                                     <small>
                                         Category:
                                         ${escapeHtml(category)}
@@ -969,8 +1211,9 @@ const productUrl =
         `;
     }
 
-        // ==========================================
-    // RENDER AUDIT RESULTS
+
+    // ==========================================
+    // RENDER COMPLETE AUDIT RESULTS
     // ==========================================
 
     function renderAuditResults(data) {
@@ -981,24 +1224,13 @@ const productUrl =
 
         if (!data) {
 
-            resultsElement.innerHTML = `
-
-                <div class="audit-section">
-
-                    <h3>Audit Results</h3>
-
-                    <p>No audit results were returned.</p>
-
-                </div>
-
-            `;
+            resultsElement.innerHTML =
+                "<p>No audit results were returned.</p>";
 
             return;
         }
 
-        // ======================================
-        // AUDIT SCORE
-        // ======================================
+        updateDashboardStats(data);
 
         const score =
             data.score ??
@@ -1035,9 +1267,7 @@ const productUrl =
             `;
         }
 
-        // ======================================
         // SUMMARY
-        // ======================================
 
         if (
             data.summary &&
@@ -1046,29 +1276,19 @@ const productUrl =
 
             const summary = data.summary;
 
-            // Update Compliance Audit Status.
-
             if (complianceStatusElement) {
 
-                if (
+                complianceStatusElement.innerHTML =
                     summary.complianceAuditAvailable === true
-                ) {
-
-                    complianceStatusElement.innerHTML =
-                        "🟢 Available — Your store can be checked for compliance issues.";
-
-                } else {
-
-                    complianceStatusElement.innerHTML =
-                        "🟡 Currently unavailable — Shopify policy access could not be confirmed.";
-                }
+                        ? "🟢 Compliance audit available."
+                        : "🟡 Compliance availability could not be confirmed.";
             }
 
             resultsElement.innerHTML += `
 
                 <div class="audit-section">
 
-                    <h3>Summary</h3>
+                    <h3>Audit Summary</h3>
 
                     <p>
                         <strong>Total Products:</strong>
@@ -1108,7 +1328,7 @@ const productUrl =
 
                 <div class="audit-section">
 
-                    <h3>Summary</h3>
+                    <h3>Audit Summary</h3>
 
                     <p>
                         ${escapeHtml(data.summary)}
@@ -1119,29 +1339,31 @@ const productUrl =
             `;
         }
 
-        // ======================================
         // FINDINGS
-        // ======================================
 
-        renderFindings(
+        const findings =
             data.findings ||
             data.issues ||
-            []
-        );
+            [];
 
-        // ======================================
+        renderFindings(findings);
+
         // RECOMMENDATIONS
-        // ======================================
 
-        renderRecommendations(
+        const recommendations =
             data.recommendations ||
             data.recommendation ||
-            []
+            [];
+
+        renderRecommendations(recommendations);
+
+        updateTopRecommendations(
+            Array.isArray(recommendations)
+                ? recommendations
+                : []
         );
 
-        // ======================================
         // FALLBACK
-        // ======================================
 
         if (
             (!Array.isArray(data.findings) ||
@@ -1177,7 +1399,9 @@ ${escapeHtml(
 
             `;
         }
+
     }
+
 
     // ==========================================
     // RUN STORE AUDIT
@@ -1185,9 +1409,7 @@ ${escapeHtml(
 
     async function runStoreAudit() {
 
-        console.log(
-            "🔍 Run Store Audit clicked"
-        );
+        console.log("🔍 Running Auditly Pro audit");
 
         if (!shop) {
 
@@ -1203,7 +1425,11 @@ ${escapeHtml(
             auditButton.disabled = true;
 
             auditButton.innerText =
-                "🔍 Running Audit...";
+                "Running Audit...";
+        }
+
+        if (promotionButton) {
+            promotionButton.disabled = true;
         }
 
         if (resultsElement) {
@@ -1258,6 +1484,14 @@ ${escapeHtml(
 
             renderAuditResults(data);
 
+            if (resultsElement) {
+
+                resultsElement.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+
         } catch (error) {
 
             console.error(
@@ -1293,7 +1527,11 @@ ${escapeHtml(
                 auditButton.disabled = false;
 
                 auditButton.innerText =
-                    "🔍 Run Store Audit";
+                    "▶ Run New Audit →";
+            }
+
+            if (promotionButton) {
+                promotionButton.disabled = false;
             }
         }
     }
@@ -1326,6 +1564,15 @@ ${escapeHtml(
         );
     }
 
+    if (promotionButton) {
+
+        promotionButton.addEventListener(
+            "click",
+            runStoreAudit
+        );
+    }
+
+
     // ==========================================
     // INITIALIZE DASHBOARD
     // ==========================================
@@ -1335,7 +1582,7 @@ ${escapeHtml(
         try {
 
             console.log(
-                "🔐 Starting Shopify token exchange..."
+                "Starting Shopify token exchange..."
             );
 
             const response =
@@ -1349,7 +1596,7 @@ ${escapeHtml(
             if (!response.ok) {
 
                 console.warn(
-                    "⚠️ Shopify token exchange was not completed:",
+                    "Shopify token exchange not completed:",
                     response.status
                 );
 
@@ -1359,7 +1606,7 @@ ${escapeHtml(
                     await response.json();
 
                 console.log(
-                    "✅ Shopify token exchange:",
+                    "Shopify token exchange:",
                     data
                 );
             }
@@ -1367,7 +1614,7 @@ ${escapeHtml(
         } catch (error) {
 
             console.warn(
-                "⚠️ Shopify token exchange error:",
+                "Shopify token exchange error:",
                 error
             );
         }
