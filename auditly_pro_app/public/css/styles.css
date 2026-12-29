@@ -1176,3 +1176,245 @@ a {
     }
 
 }
+
+/* ==========================================
+   AUDITLY PRO — COLLAPSIBLE NAVIGATION
+   ========================================== */
+
+.sidebar {
+    width: 76px;
+    min-width: 76px;
+    padding: 20px 10px;
+    position: relative;
+    transition: width 0.25s ease;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.sidebar.is-expanded {
+    width: 250px;
+    min-width: 250px;
+}
+
+/* Sidebar toggle button */
+
+.sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    margin: 0 auto 20px;
+    color: white;
+    background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 9px;
+    font-size: 21px;
+    cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+    background: rgba(255,255,255,0.20);
+}
+
+/* Compact logo */
+
+.brand-area {
+    margin-bottom: 25px;
+    text-align: center;
+}
+
+.sidebar-logo {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    margin: 0 auto;
+}
+
+.brand-tagline {
+    display: none;
+}
+
+.sidebar.is-expanded .sidebar-logo {
+    width: 100%;
+    max-width: 190px;
+    height: 75px;
+}
+
+.sidebar.is-expanded .brand-tagline {
+    display: block;
+}
+
+/* Navigation icons */
+
+.sidebar-navigation {
+    gap: 8px;
+}
+
+.nav-item {
+    justify-content: center;
+    gap: 0;
+    min-height: 47px;
+    padding: 9px 5px;
+    font-size: 0;
+    white-space: nowrap;
+}
+
+.nav-item span {
+    flex: 0 0 30px;
+    width: 30px;
+    font-size: 23px;
+    text-align: center;
+}
+
+.sidebar.is-expanded .nav-item {
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 9px 12px;
+    font-size: 13px;
+}
+
+.sidebar.is-expanded .nav-item span {
+    flex: 0 0 23px;
+    width: 23px;
+}
+
+/* Subscription compact appearance */
+
+.sidebar-plan {
+    margin: auto 0 10px;
+    padding: 10px 5px;
+    text-align: center;
+}
+
+.plan-heading {
+    justify-content: center;
+}
+
+.plan-heading strong {
+    display: none;
+}
+
+.crown-icon {
+    font-size: 23px;
+}
+
+#subscription,
+#billingPlan,
+#billingMessage {
+    display: none;
+}
+
+.sidebar.is-expanded .sidebar-plan {
+    padding: 15px 13px;
+    text-align: left;
+}
+
+.sidebar.is-expanded .plan-heading {
+    justify-content: flex-start;
+}
+
+.sidebar.is-expanded .plan-heading strong {
+    display: inline;
+}
+
+.sidebar.is-expanded #subscription,
+.sidebar.is-expanded #billingPlan,
+.sidebar.is-expanded #billingMessage {
+    display: block;
+}
+
+/* Desktop layout */
+
+@media (min-width: 701px) {
+    .dashboard-shell {
+        align-items: stretch;
+    }
+
+    .sidebar {
+        min-height: calc(100vh - 8px);
+        flex-shrink: 0;
+    }
+
+    .main-content {
+        flex: 1;
+    }
+}
+
+/* Android and smaller screens */
+
+@media (max-width: 700px) {
+    .dashboard-shell {
+        display: flex;
+        min-height: 100vh;
+        padding: 0;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 1000;
+        width: 68px;
+        min-width: 68px;
+        padding: 15px 8px;
+        border-radius: 0 12px 12px 0;
+        box-shadow: 4px 0 18px rgba(0,0,0,0.15);
+    }
+
+    .sidebar.is-expanded {
+        width: 245px;
+        min-width: 245px;
+    }
+
+    .sidebar-logo {
+        width: 45px;
+        height: 45px;
+    }
+
+    .sidebar.is-expanded .sidebar-logo {
+        width: 100%;
+        height: 65px;
+    }
+
+    .sidebar-navigation {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .nav-item {
+        min-height: 44px;
+        font-size: 0;
+    }
+
+    .sidebar.is-expanded .nav-item {
+        font-size: 13px;
+    }
+
+    .sidebar-plan {
+        margin-top: auto;
+    }
+
+    .main-content {
+        width: 100%;
+        min-width: 0;
+        margin-left: 68px;
+        padding: 13px;
+        border-radius: 0;
+    }
+
+    .sidebar.is-expanded ~ .main-content {
+        margin-left: 68px;
+    }
+}
+
+/* Accessibility */
+
+.sidebar-toggle:focus-visible,
+.nav-item:focus-visible {
+    outline: 2px solid #7fc5ff;
+    outline-offset: 3px;
+}
+
