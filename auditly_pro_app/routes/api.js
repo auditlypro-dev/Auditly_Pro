@@ -365,7 +365,152 @@ return res.json(audit);
         }
     }
 );
+// ==================================================
+// AUDIT HISTORY
+// GET /api/audit-history?period=7d
+// ==================================================
 
+router.get(
+    "/audit-history",
+    requireShopifyAuth,
+    async (req, res) => {
+        try {
+            const shop = req.shopifyShop;
+
+            const period = String(
+                req.query.period || "30d"
+            );
+
+            const allowedPeriods = [
+                "7d",
+                "30d",
+                "1m",
+                "6m",
+                "1y",
+                "all"
+            ];
+
+            if (!allowedPeriods.includes(period)) {
+                return res.status(400).json({
+                    success: false,
+                    error: "Invalid audit history period."
+                });
+            }
+
+            let startDate = null;
+
+            if (period !== "all") {
+                startDate = new Date();
+
+                switch (period) {
+                    case "7d":
+                        startDate.setDate(
+                            startDate.getDate() - 7
+                        );
+                        break;
+
+                    case "30d":
+                        startDate.setDate(
+                            startDate.getDate() - 30
+                        );
+                        break;
+
+                    case "1m":
+                        startDate.setMonth(
+                            startDate.getMonth() - 1
+                        );
+                        break;
+
+                    case "6m":
+                        startDate.setMonth(
+                            startDate.getMonth() - 6
+                        );
+                        break;
+
+                    case "1y":
+                        startDate.setFullYear(
+                            startDate.getFullYear() - 1
+                        );
+                        break;
+                }
+            }
+
+            let history = [];
+            let page = 0;
+            const pageSize = 1000;
+
+            while (true) {
+                let query = supabase
+                    .from("audit_history")
+                    .select(`
+                        audit_date,
+                        score,
+                        total_products,
+                        products_with_issues,
+                        policies_found,
+                        policies_missing
+                    `)
+                    .eq("shop", shop)
+                    .order("audit_date", {
+                        ascending: true
+                    })
+                    .range(
+                        page * pageSize,
+                        (page + 1) * pageSize - 1
+                    );
+
+                if (startDate) {
+                    query = query.gte(
+                        "audit_date",
+                        startDate.toISOString()
+                    );
+                }
+
+                const {
+                    data,
+                    error
+                } = await query;
+
+                if (error) {
+                    console.error(
+                        "Audit history retrieval failed:",
+                        error.message
+                    );
+
+                    throw new Error(
+                        "Unable to retrieve audit history."
+                    );
+                }
+
+                history.push(...(data || []));
+
+                if (!data || data.length < pageSize) {
+                    break;
+                }
+
+                page++;
+            }
+
+            return res.json({
+                success: true,
+                shop,
+                period,
+                history
+            });
+
+        } catch (error) {
+            console.error(
+                "Audit history error:",
+                error
+            );
+
+            return res.status(500).json({
+                success: false,
+                error: "Unable to retrieve audit history."
+            });
+        }
+    }
+);
 // ==================================================
 // SHOPIFY GRANTED SCOPES
 // GET /api/shopify/scopes
