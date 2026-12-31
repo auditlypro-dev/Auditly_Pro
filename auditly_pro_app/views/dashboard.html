@@ -353,22 +353,229 @@
                 <strong id="apps-count">—</strong>
 
                 <p>
-                    Apps<br>
-                    Reviewed
+
+<!-- DASHBOARD OVERVIEW -->
+
+<section class="overview-grid">
+
+    <!-- STORE HEALTH CARD -->
+
+    <div class="health-card">
+
+        <div class="health-card-header">
+            <h2>Store Health</h2>
+            <span class="health-status" id="health-status">
+                Awaiting Audit
+            </span>
+        </div>
+
+        <div class="health-score-container">
+            <div class="health-score-ring">
+                <strong id="health-score">—</strong>
+                <span>/ 100</span>
+            </div>
+        </div>
+
+        <p id="health-message">
+            Run your first audit to see your store health.
+        </p>
+
+    </div>
+
+
+    <!-- PRODUCTS SCANNED FLIP CARD -->
+
+    <div
+        class="stat-card products-stat flip-card"
+        id="products"
+        role="button"
+        tabindex="0"
+        aria-pressed="false"
+        aria-label="Products scanned. Tap to view product issues."
+    >
+
+        <div class="flip-card-inner">
+
+            <div class="flip-card-face flip-card-front">
+
+                <div class="stat-icon">📦</div>
+
+                <strong id="products-count">—</strong>
+
+                <p>
+                    Products<br>
+                    Scanned
                 </p>
 
                 <span class="stat-caption">
+                    Store Products
+                </span>
+
+                <div class="stat-wave blue-wave"></div>
+
+                <span class="flip-hint">
+                    Tap to view details ↻
+                </span>
+
+            </div>
+
+            <div class="flip-card-face flip-card-back">
+
+                <h3>Product Issues</h3>
+
+                <strong id="products-issues-count">—</strong>
+
+                <p id="products-issues-detail">
+                    Run an audit to view product findings.
+                </p>
+
+                <a href="#audit-results">
+                    View Product Findings →
+                </a>
+
+                <span class="flip-hint">
+                    Tap to flip back ↻
+                </span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- POLICIES CHECKED FLIP CARD -->
+
+    <div
+        class="stat-card policies-stat flip-card"
+        id="policies"
+        role="button"
+        tabindex="0"
+        aria-pressed="false"
+        aria-label="Policies checked. Tap to view policy issues."
+    >
+
+        <div class="flip-card-inner">
+
+            <div class="flip-card-face flip-card-front">
+
+                <div class="stat-icon">📋</div>
+
+                <strong id="policies-count">—</strong>
+
+                <p>
+                    Policies<br>
+                    Checked
+                </p>
+
+                <span class="stat-caption">
+                    Store Policies
+                </span>
+
+                <div class="stat-wave purple-wave"></div>
+
+                <span class="flip-hint">
+                    Tap to view details ↻
+                </span>
+
+            </div>
+
+            <div class="flip-card-face flip-card-back">
+
+                <h3>Policy Issues</h3>
+
+                <strong id="policies-issues-count">—</strong>
+
+                <p id="policies-issues-detail">
+                    Run an audit to view policy findings.
+                </p>
+
+                <a href="#audit-results">
+                    View Policy Findings →
+                </a>
+
+                <span class="flip-hint">
+                    Tap to flip back ↻
+                </span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- APPS REVIEWED FLIP CARD -->
+
+    <div
+        class="stat-card apps-stat flip-card"
+        id="integrations"
+        role="button"
+        tabindex="0"
+        aria-pressed="false"
+        aria-label="Integrations reviewed. Tap to view details."
+    >
+
+        <div class="flip-card-inner">
+
+            <div class="flip-card-face flip-card-front">
+
+                <div class="stat-icon">🔗</div>
+
+                <strong id="apps-count">—</strong>
+
+                <p>
+                    Apps &amp;<br>
                     Integrations
+                </p>
+
+                <span class="stat-caption">
+                    Connected Services
                 </span>
 
                 <div class="stat-wave teal-wave"></div>
 
+                <span class="flip-hint">
+                    Tap to view details ↻
+                </span>
+
             </div>
 
+            <div class="flip-card-face flip-card-back">
 
-            <!-- CRITICAL ISSUES -->
+                <h3>App Review</h3>
 
-            <div class="stat-card critical-stat">
+                <strong>—</strong>
+
+                <p id="apps-issues-detail">
+                    App auditing isn't available in the current audit yet.
+                </p>
+
+                <span class="flip-hint">
+                    Tap to flip back ↻
+                </span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- CRITICAL ISSUES FLIP CARD -->
+
+    <div
+        class="stat-card critical-stat flip-card"
+        id="critical"
+        role="button"
+        tabindex="0"
+        aria-pressed="false"
+        aria-label="Critical issues. Tap to view critical findings."
+    >
+
+        <div class="flip-card-inner">
+
+            <div class="flip-card-face flip-card-front">
 
                 <div class="stat-icon">★</div>
 
@@ -388,9 +595,38 @@
 
                 <div class="stat-wave gold-wave"></div>
 
+                <span class="flip-hint">
+                    Tap to view details ↻
+                </span>
+
             </div>
 
-        </section>
+            <div class="flip-card-face flip-card-back">
+
+                <h3>Critical Findings</h3>
+
+                <strong id="critical-issues-detail">—</strong>
+
+                <p>
+                    Critical issues identified in your latest audit.
+                </p>
+
+                <a href="#audit-results">
+                    View Audit Findings →
+                </a>
+
+                <span class="flip-hint">
+                    Tap to flip back ↻
+                </span>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
 
 
         <!-- LOWER DASHBOARD -->
