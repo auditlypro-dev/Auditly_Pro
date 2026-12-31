@@ -659,6 +659,84 @@
 
 
         <!-- LOWER DASHBOARD -->
+                
+<!-- LARGE AUDIT HISTORY GRAPH -->
+
+<section class="history-panel large-history-panel">
+
+    <div class="history-header">
+
+        <div>
+            <h2>Audit History</h2>
+
+            <p>
+                Track your store's compliance and optimization
+                performance over time.
+            </p>
+        </div>
+
+        <div class="history-controls">
+
+            <label for="audit-history-period">
+                Time Period
+            </label>
+
+            <select id="audit-history-period">
+
+                <option value="1m">1 Month</option>
+
+                <option value="6m">6 Months</option>
+
+                <option value="1y">1 Year</option>
+
+                <option value="all">All Time</option>
+
+            </select>
+
+        </div>
+
+    </div>
+
+    <div class="history-chart-summary">
+
+        <div>
+            <span>Latest Audit Score</span>
+            <strong id="history-latest-score">—</strong>
+        </div>
+
+        <div>
+            <span>Total Audits</span>
+            <strong id="history-total-audits">—</strong>
+        </div>
+
+        <div>
+            <span>First Audit</span>
+            <strong id="history-first-audit">—</strong>
+        </div>
+
+    </div>
+
+    <div class="history-chart-container">
+
+        <svg
+            id="audit-history-large-chart"
+            viewBox="0 0 900 300"
+            role="img"
+            aria-label="Historical Auditly Pro store health scores"
+        >
+        </svg>
+
+    </div>
+
+    <p
+        id="audit-history-large-status"
+        class="history-chart-status"
+    >
+        Loading audit history...
+    </p>
+
+</section>
+
 
         <section class="lower-grid">
 
