@@ -316,14 +316,44 @@ router.post(
                 shopRecord
             );
 
-            const audit = await runAudit(
-                shop,
-                accessToken
-            );
+             const audit = await runAudit(
+    shop,
+    accessToken
+);
 
-            console.log("Store audit completed:", shop);
+// Save the completed audit to historical records.
+try {
+    const { error: historyError } = await supabase
+        .from("audit_history")
+        .insert({
+            shop: shop,
+            audit_date: audit.auditDate,
+            score: audit.score,
+            total_products: audit.summary.totalProducts,
+            products_with_issues: audit.summary.productsWithIssues,
+            policies_found: audit.summary.policiesFound,
+            policies_missing: audit.summary.policiesMissing
+        });
 
-            return res.json(audit);
+    if (historyError) {
+        console.error(
+            "Unable to save audit history:",
+            historyError.message
+        );
+    } else {
+        console.log("Audit history saved:", shop);
+    }
+
+} catch (historyError) {
+    console.error(
+        "Audit history saving failed:",
+        historyError.message
+    );
+}
+
+console.log("Store audit completed:", shop);
+
+return res.json(audit);
 
         } catch (error) {
             console.error("Audit error:", error);
