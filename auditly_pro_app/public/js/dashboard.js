@@ -1,4 +1,3 @@
-
 // ==========================================
 // AUDITLY PRO
 // PREMIUM DASHBOARD JAVASCRIPT
@@ -42,6 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const promotionButton =
         document.getElementById("promotion-audit");
 
+
     // ==========================================
     // SHOP PARAMETER
     // ==========================================
@@ -53,6 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
         params.get("shop");
 
     console.log("Shop parameter:", shop);
+
 
     // ==========================================
     // HTML ESCAPE
@@ -75,6 +76,101 @@ document.addEventListener("DOMContentLoaded", () => {
             .replace(/'/g, "&#039;");
     }
 
+
+    // ==========================================
+    // SAFE AUDIT DATA SELECTION
+    // ==========================================
+
+    function getAuditFindings(data) {
+
+        if (!data || typeof data !== "object") {
+            return [];
+        }
+
+        if (
+            Array.isArray(data.findings) &&
+            data.findings.length > 0
+        ) {
+            return data.findings;
+        }
+
+        if (Array.isArray(data.issues)) {
+            return data.issues;
+        }
+
+        if (Array.isArray(data.findings)) {
+            return data.findings;
+        }
+
+        return [];
+    }
+
+
+    function getAuditRecommendations(data) {
+
+        if (!data || typeof data !== "object") {
+            return [];
+        }
+
+        if (
+            Array.isArray(data.recommendations) &&
+            data.recommendations.length > 0
+        ) {
+            return data.recommendations;
+        }
+
+        if (Array.isArray(data.recommendation)) {
+            return data.recommendation;
+        }
+
+        if (Array.isArray(data.recommendations)) {
+            return data.recommendations;
+        }
+
+        if (
+            typeof data.recommendation === "string" &&
+            data.recommendation.trim()
+        ) {
+            return [data.recommendation];
+        }
+
+        return [];
+    }
+
+
+    // ==========================================
+    // SAFE JSON RESPONSE
+    // ==========================================
+
+    async function readJsonResponse(response) {
+
+        const text =
+            await response.text();
+
+        if (!text) {
+            throw new Error(
+                "The server returned an empty response."
+            );
+        }
+
+        try {
+
+            return JSON.parse(text);
+
+        } catch (error) {
+
+            console.error(
+                "Invalid server response:",
+                text
+            );
+
+            throw new Error(
+                "The server returned an invalid response."
+            );
+        }
+    }
+
+
     // ==========================================
     // SERVER STATUS
     // ==========================================
@@ -89,24 +185,29 @@ document.addEventListener("DOMContentLoaded", () => {
                 await fetch("/api/test");
 
             if (!response.ok) {
+
                 throw new Error(
                     `Server returned ${response.status}`
                 );
             }
 
-            await response.json();
+            await readJsonResponse(response);
 
-            statusElement.innerHTML =
+            statusElement.textContent =
                 "System Online";
 
         } catch (error) {
 
-            console.error("Server status:", error);
+            console.error(
+                "Server status:",
+                error
+            );
 
-            statusElement.innerHTML =
+            statusElement.textContent =
                 "Server Offline";
         }
     }
+
 
     // ==========================================
     // SHOPIFY CONNECTION
@@ -118,11 +219,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!shop) {
 
-            shopElement.innerHTML =
+            shopElement.textContent =
                 "Shopify Store Not Connected";
 
             if (connectStatus) {
-                connectStatus.innerHTML =
+
+                connectStatus.textContent =
                     "Connect your Shopify store to begin.";
             }
 
@@ -137,15 +239,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
             if (!response.ok) {
+
                 throw new Error(
                     `Shop status returned ${response.status}`
                 );
             }
 
             const data =
-                await response.json();
+                await readJsonResponse(response);
 
-            console.log("Shopify connection:", data);
+            console.log(
+                "Shopify connection:",
+                data
+            );
 
             if (
                 data.connected === true ||
@@ -155,41 +261,45 @@ document.addEventListener("DOMContentLoaded", () => {
                 const storeName =
                     data.shop || shop;
 
-                shopElement.innerHTML =
-                    `🟢 ${escapeHtml(storeName)}`;
+                shopElement.textContent =
+                    `🟢 ${storeName}`;
 
                 if (connectStatus) {
 
-                    connectStatus.innerHTML =
-                        `🟢 Connected: ${escapeHtml(storeName)}`;
+                    connectStatus.textContent =
+                        `🟢 Connected: ${storeName}`;
                 }
 
             } else {
 
-                shopElement.innerHTML =
+                shopElement.textContent =
                     "Shopify Not Connected";
 
                 if (connectStatus) {
 
-                    connectStatus.innerHTML =
+                    connectStatus.textContent =
                         "🔴 Shopify connection not confirmed.";
                 }
             }
 
         } catch (error) {
 
-            console.error("Shopify connection:", error);
+            console.error(
+                "Shopify connection:",
+                error
+            );
 
-            shopElement.innerHTML =
-                `🟡 ${escapeHtml(shop)}`;
+            shopElement.textContent =
+                `🟡 ${shop}`;
 
             if (connectStatus) {
 
-                connectStatus.innerHTML =
-                    `🟡 ${escapeHtml(shop)}`;
+                connectStatus.textContent =
+                    `🟡 ${shop}`;
             }
         }
     }
+
 
     // ==========================================
     // COMPLIANCE AVAILABILITY
@@ -201,13 +311,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!shop) {
 
-            complianceStatusElement.innerHTML =
+            complianceStatusElement.textContent =
                 "Connect your Shopify store first.";
 
             return;
         }
 
-        complianceStatusElement.innerHTML =
+        complianceStatusElement.textContent =
             "Checking compliance availability...";
 
         try {
@@ -218,13 +328,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
             if (!response.ok) {
+
                 throw new Error(
                     `Compliance status returned ${response.status}`
                 );
             }
 
             const data =
-                await response.json();
+                await readJsonResponse(response);
 
             console.log(
                 "Compliance availability:",
@@ -232,6 +343,7 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             if (data.success !== true) {
+
                 throw new Error(
                     "Unable to verify compliance availability."
                 );
@@ -239,23 +351,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (data.available === true) {
 
-                complianceStatusElement.innerHTML =
+                complianceStatusElement.textContent =
                     "🟢 Available — Your store can be checked for compliance issues.";
 
             } else {
 
-                complianceStatusElement.innerHTML =
+                complianceStatusElement.textContent =
                     "🟡 Currently unavailable — Shopify policy access could not be confirmed.";
             }
 
         } catch (error) {
 
-            console.error("Compliance status:", error);
+            console.error(
+                "Compliance status:",
+                error
+            );
 
-            complianceStatusElement.innerHTML =
+            complianceStatusElement.textContent =
                 "🟡 Unable to verify compliance availability.";
         }
     }
+
 
     // ==========================================
     // SUBSCRIPTION
@@ -267,11 +383,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!shop) {
 
-            subscriptionElement.innerHTML =
+            subscriptionElement.textContent =
                 "Connect your Shopify store first.";
 
             if (trialButton) {
                 trialButton.style.display = "";
+                trialButton.disabled = false;
             }
 
             return;
@@ -285,50 +402,68 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
             if (!response.ok) {
+
                 throw new Error(
                     `Billing status returned ${response.status}`
                 );
             }
 
             const data =
-                await response.json();
+                await readJsonResponse(response);
 
-            console.log("Subscription:", data);
+            console.log(
+                "Subscription:",
+                data
+            );
 
             if (
                 data.active === true ||
                 data.subscribed === true
             ) {
 
-                subscriptionElement.innerHTML =
+                subscriptionElement.textContent =
                     "🟢 Subscription Active";
 
                 if (trialButton) {
-                    trialButton.style.display = "none";
+
+                    trialButton.style.display =
+                        "none";
                 }
 
             } else {
 
-                subscriptionElement.innerHTML =
+                subscriptionElement.textContent =
                     "🟡 No Active Subscription";
 
                 if (trialButton) {
+
                     trialButton.style.display = "";
+                    trialButton.disabled = false;
+                    trialButton.innerText =
+                        "Start Free Trial";
                 }
             }
 
         } catch (error) {
 
-            console.error("Subscription status:", error);
+            console.error(
+                "Subscription status:",
+                error
+            );
 
-            subscriptionElement.innerHTML =
+            subscriptionElement.textContent =
                 "🟡 Subscription status unavailable";
 
             if (trialButton) {
+
                 trialButton.style.display = "";
+                trialButton.disabled = false;
+                trialButton.innerText =
+                    "Start Free Trial";
             }
         }
     }
+
 
     // ==========================================
     // CONNECT SHOPIFY
@@ -369,6 +504,7 @@ document.addEventListener("DOMContentLoaded", () => {
             `/auth/install?shop=${encodeURIComponent(storeName)}`;
     }
 
+
     // ==========================================
     // START FREE TRIAL
     // ==========================================
@@ -403,7 +539,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
             const data =
-                await response.json();
+                await readJsonResponse(response);
 
             if (!response.ok || !data.success) {
 
@@ -417,7 +553,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (subscriptionElement) {
 
-                    subscriptionElement.innerHTML =
+                    subscriptionElement.textContent =
                         "🟢 Subscription Active";
                 }
 
@@ -435,14 +571,36 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
             }
 
+            const pricingUrl =
+                new URL(
+                    data.pricingUrl,
+                    window.location.origin
+                );
+
+            if (
+                pricingUrl.protocol !== "https:" ||
+                !(
+                    pricingUrl.hostname === "admin.shopify.com" ||
+                    pricingUrl.hostname.endsWith(".myshopify.com")
+                )
+            ) {
+
+                throw new Error(
+                    "Shopify returned an invalid billing address."
+                );
+            }
+
             window.open(
-                data.pricingUrl,
+                pricingUrl.href,
                 "_top"
             );
 
         } catch (error) {
 
-            console.error("Billing error:", error);
+            console.error(
+                "Billing error:",
+                error
+            );
 
             alert(
                 error.message ||
@@ -458,6 +616,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
     }
+
 
     // ==========================================
     // UPDATE DASHBOARD STATISTICS
@@ -478,6 +637,18 @@ document.addEventListener("DOMContentLoaded", () => {
             data.auditScore ??
             data.overallScore;
 
+        const numericScore =
+            Number(score);
+
+        const validScore =
+            score !== undefined &&
+            score !== null &&
+            score !== "" &&
+            Number.isFinite(numericScore) &&
+            numericScore >= 0 &&
+            numericScore <= 100;
+
+
         // SCORE
 
         const scoreElement =
@@ -486,24 +657,15 @@ document.addEventListener("DOMContentLoaded", () => {
         const ratingElement =
             document.getElementById("dashboard-rating");
 
-        if (
-            scoreElement &&
-            score !== undefined &&
-            score !== null
-        ) {
+        if (scoreElement && validScore) {
 
-            scoreElement.textContent = score;
-
-            const numericScore =
-                Number(score);
+            scoreElement.textContent =
+                numericScore;
 
             const ring =
                 document.querySelector(".score-ring");
 
-            if (
-                ring &&
-                Number.isFinite(numericScore)
-            ) {
+            if (ring) {
 
                 const safeScore =
                     Math.max(
@@ -524,11 +686,12 @@ document.addEventListener("DOMContentLoaded", () => {
             ratingElement.textContent =
                 data.rating ||
                 (
-                    Number(score) >= 90
+                    validScore && numericScore >= 90
                         ? "✓ Excellent"
                         : "Audit Complete"
                 );
         }
+
 
         // STORE HEALTH MESSAGE
 
@@ -538,15 +701,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (healthMessage) {
 
             const issueCount =
-                Array.isArray(data.findings)
-                    ? data.findings.length
-                    : Array.isArray(data.issues)
-                        ? data.issues.length
-                        : 0;
+                getAuditFindings(data).length;
 
             healthMessage.textContent =
                 `${issueCount} reported findings. Review your audit results and recommendations below.`;
         }
+
 
         // PRODUCTS
 
@@ -562,362 +722,89 @@ document.addEventListener("DOMContentLoaded", () => {
                 summary.totalProducts;
         }
 
+
         // POLICIES
 
-
-function updateDashboardStats(data) {
-
-    if (!data) return;
-
-    const summary =
-        data.summary &&
-        typeof data.summary === "object"
-            ? data.summary
-            : {};
-
-    const score =
-        data.score ??
-        data.auditScore ??
-        data.overallScore;
-
-    // FINDINGS
-
-    // Prefer findings to avoid counting the same
-    // results twice if both arrays are supplied.
-
-    const findings =
-        Array.isArray(data.findings)
-            ? data.findings
-            : Array.isArray(data.issues)
-                ? data.issues
-                : [];
-
-    // SCORE
-
-    const scoreElement =
-        document.getElementById("dashboard-score");
-
-    const ratingElement =
-        document.getElementById("dashboard-rating");
-
-    if (
-        scoreElement &&
-        score !== undefined &&
-        score !== null
-    ) {
-
-        scoreElement.textContent = score;
-
-        const numericScore =
-            Number(score);
-
-        const ring =
-            document.querySelector(".score-ring");
+        const policiesCount =
+            document.getElementById("policies-count");
 
         if (
-            ring &&
-            Number.isFinite(numericScore)
+            policiesCount &&
+            summary.policiesFound !== undefined
         ) {
 
-            const safeScore =
-                Math.max(
-                    0,
-                    Math.min(100, numericScore)
-                );
+            policiesCount.textContent =
+                summary.policiesFound;
+        }
 
-            ring.style.background =
-                `conic-gradient(
-                    #12ad79 ${safeScore * 3.6}deg,
-                    #dceee8 ${safeScore * 3.6}deg
-                )`;
+
+        // APPS
+
+        const appsCount =
+            document.getElementById("apps-count");
+
+        if (appsCount) {
+            appsCount.textContent = "—";
+        }
+
+
+        // CRITICAL ISSUES
+
+        const criticalCount =
+            document.getElementById("critical-count");
+
+        const criticalMessage =
+            document.getElementById("critical-message");
+
+        const findings =
+            getAuditFindings(data);
+
+        const criticalIssues =
+            findings.filter((finding) => {
+
+                if (
+                    !finding ||
+                    typeof finding !== "object"
+                ) {
+                    return false;
+                }
+
+                return String(
+                    finding.severity || ""
+                ).toLowerCase() === "critical";
+
+            });
+
+        if (criticalCount) {
+
+            criticalCount.textContent =
+                criticalIssues.length;
+        }
+
+        if (criticalMessage) {
+
+            criticalMessage.textContent =
+                criticalIssues.length === 0
+                    ? "No Critical Findings"
+                    : "Requires Attention";
+        }
+
+
+        // CHART SCORE
+
+        const chartScore =
+            document.getElementById("chart-score");
+
+        if (chartScore && validScore) {
+
+            chartScore.textContent =
+                `${numericScore}/100`;
+
+            chartScore.style.display =
+                "block";
         }
     }
-
-    if (ratingElement) {
-
-        ratingElement.textContent =
-            data.rating ||
-            (
-                Number(score) >= 90
-                    ? "✓ Excellent"
-                    : "Audit Complete"
-            );
-    }
-
-    // STORE HEALTH MESSAGE
-
-    const healthMessage =
-        document.getElementById("health-message");
-
-    if (healthMessage) {
-
-        healthMessage.textContent =
-            `${findings.length} reported findings. Review your audit results and recommendations below.`;
-    }
-
-    // PRODUCTS SCANNED
-
-    const productsCount =
-        document.getElementById("products-count");
-
-    if (
-        productsCount &&
-        summary.totalProducts !== undefined
-    ) {
-
-        productsCount.textContent =
-            summary.totalProducts;
-    }
-
-    // PRODUCT ISSUES
-
-    const productFindings =
-        findings.filter((finding) => {
-
-            if (!finding || typeof finding !== "object") {
-                return false;
-            }
-
-            return Boolean(
-                finding.productId ||
-                finding.productTitle
-            );
-        });
-
-    const uniqueProducts = new Map();
-
-    productFindings.forEach((finding) => {
-
-        const key =
-            String(
-                finding.productId ||
-                finding.productTitle
-            );
-
-        if (!uniqueProducts.has(key)) {
-            uniqueProducts.set(key, finding);
-        }
-    });
-
-    const productIssueCount =
-        summary.productsWithIssues !== undefined
-            ? summary.productsWithIssues
-            : uniqueProducts.size;
-
-    const productIssuesCountElement =
-        document.getElementById(
-            "products-issues-count"
-        );
-
-    const productIssuesDetail =
-        document.getElementById(
-            "products-issues-detail"
-        );
-
-    if (productIssuesCountElement) {
-
-        productIssuesCountElement.textContent =
-            productIssueCount;
-    }
-
-    if (productIssuesDetail) {
-
-        if (uniqueProducts.size > 0) {
-
-            productIssuesDetail.textContent =
-                Array.from(uniqueProducts.values())
-                    .slice(0, 3)
-                    .map((finding) =>
-                        finding.productTitle ||
-                        "Product with reported issues"
-                    )
-                    .join(" • ");
-
-        } else {
-
-            productIssuesDetail.textContent =
-                Number(productIssueCount) > 0
-                    ? "Products with issues were identified in this audit."
-                    : "No product issues identified.";
-        }
-    }
-
-    // POLICIES CHECKED
-
-    const policiesCount =
-        document.getElementById("policies-count");
-
-    if (
-        policiesCount &&
-        summary.policiesFound !== undefined
-    ) {
-
-        policiesCount.textContent =
-            summary.policiesFound;
-    }
-
-    // POLICY ISSUES
-
-    const policyFindings =
-        findings.filter((finding) => {
-
-            if (!finding || typeof finding !== "object") {
-                return false;
-            }
-
-            const category =
-                String(
-                    finding.category ||
-                    finding.type ||
-                    ""
-                ).toLowerCase();
-
-            return Boolean(
-                finding.policyName ||
-                finding.policy ||
-                finding.policyType ||
-                category.includes("policy")
-            );
-        });
-
-    const policyIssueCount =
-        summary.policiesMissing !== undefined
-            ? summary.policiesMissing
-            : policyFindings.length;
-
-    const policyIssuesCountElement =
-        document.getElementById(
-            "policies-issues-count"
-        );
-
-    const policyIssuesDetail =
-        document.getElementById(
-            "policies-issues-detail"
-        );
-
-    if (policyIssuesCountElement) {
-
-        policyIssuesCountElement.textContent =
-            policyIssueCount;
-    }
-
-    if (policyIssuesDetail) {
-
-        if (policyFindings.length > 0) {
-
-            policyIssuesDetail.textContent =
-                policyFindings
-                    .slice(0, 3)
-                    .map((finding) =>
-                        finding.policyName ||
-                        finding.policy ||
-                        finding.policyType ||
-                        finding.title ||
-                        "Policy finding"
-                    )
-                    .join(" • ");
-
-        } else {
-
-            policyIssuesDetail.textContent =
-                Number(policyIssueCount) > 0
-                    ? "Policy issues were identified in this audit."
-                    : "No missing policies identified.";
-        }
-    }
-
-    // APPS AND INTEGRATIONS
-
-    // App auditing is not currently included
-    // in the audit summary.
-
-    const appsCount =
-        document.getElementById("apps-count");
-
-    const appsIssuesDetail =
-        document.getElementById(
-            "apps-issues-detail"
-        );
-
-    if (appsCount) {
-        appsCount.textContent = "—";
-    }
-
-    if (appsIssuesDetail) {
-
-        appsIssuesDetail.textContent =
-            "App auditing isn't available in the current audit yet.";
-    }
-
-    // CRITICAL ISSUES
-
-    const criticalCount =
-        document.getElementById("critical-count");
-
-    const criticalMessage =
-        document.getElementById("critical-message");
-
-    const criticalIssues =
-        findings.filter((finding) => {
-
-            if (!finding || typeof finding !== "object") {
-                return false;
-            }
-
-            return String(
-                finding.severity || ""
-            ).toLowerCase() === "critical";
-        });
-
-    if (criticalCount) {
-
-        criticalCount.textContent =
-            criticalIssues.length;
-    }
-
-    if (criticalMessage) {
-
-        criticalMessage.textContent =
-            criticalIssues.length === 0
-                ? "No Critical Findings"
-                : "Requires Attention";
-    }
-
-    // CRITICAL FLIP-CARD DETAILS
-
-    const criticalIssuesDetail =
-        document.getElementById(
-            "critical-issues-detail"
-        );
-
-    if (criticalIssuesDetail) {
-
-        criticalIssuesDetail.textContent =
-            criticalIssues.length;
-    }
-
-    // OLD CHART SCORE COMPATIBILITY
-
-    const chartScore =
-        document.getElementById("chart-score");
-
-    if (
-        chartScore &&
-        score !== undefined &&
-        score !== null
-    ) {
-
-        chartScore.textContent =
-            `${score}/100`;
-
-        chartScore.style.display =
-            "block";
-    }
-
-}
-
-
-    // ==========================================
+        // ==========================================
     // UPDATE TOP RECOMMENDATIONS
     // ==========================================
 
@@ -1014,7 +901,11 @@ function updateDashboardStats(data) {
         }
 
         const productGroups = new Map();
+
         const generalFindings = [];
+
+
+        // GROUP FINDINGS
 
         findings.forEach((finding) => {
 
@@ -1029,24 +920,38 @@ function updateDashboardStats(data) {
                 return;
             }
 
-            if (!finding || typeof finding !== "object") {
+            if (
+                !finding ||
+                typeof finding !== "object"
+            ) {
                 return;
             }
 
-            const productId = finding.productId;
-            const productTitle = finding.productTitle;
+            const productId =
+                finding.productId;
+
+            const productTitle =
+                finding.productTitle;
 
             if (productId && productTitle) {
 
                 if (!productGroups.has(productId)) {
 
                     productGroups.set(productId, {
+
                         title: productTitle,
+
                         id: productId,
-                        imageUrl: finding.productImage || null,
+
+                        imageUrl:
+                            finding.productImage || null,
+
                         imageAlt:
-                            finding.productImageAlt || productTitle,
+                            finding.productImageAlt ||
+                            productTitle,
+
                         issues: []
+
                     });
                 }
 
@@ -1062,7 +967,8 @@ function updateDashboardStats(data) {
                         finding.productImage;
 
                     product.imageAlt =
-                        finding.productImageAlt || productTitle;
+                        finding.productImageAlt ||
+                        productTitle;
                 }
 
                 product.issues.push(finding);
@@ -1073,9 +979,15 @@ function updateDashboardStats(data) {
             }
         });
 
+
+        // VALIDATE SHOP
+
         const validShop =
             typeof shop === "string" &&
             /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(shop);
+
+
+        // PRODUCT FINDINGS
 
         let productHtml = "";
 
@@ -1087,6 +999,7 @@ function updateDashboardStats(data) {
                 );
 
             let productLink = "";
+
             let productPreview = "";
 
             if (validShop && idMatch) {
@@ -1151,6 +1064,9 @@ function updateDashboardStats(data) {
                 }
             }
 
+
+            // PRODUCT ISSUE DETAILS
+
             const issuesHtml =
                 product.issues.map((finding) => {
 
@@ -1193,6 +1109,9 @@ function updateDashboardStats(data) {
 
                 }).join("");
 
+
+            // PRODUCT CARD
+
             productHtml += `
 
                 <div class="finding">
@@ -1212,6 +1131,9 @@ function updateDashboardStats(data) {
             `;
         });
 
+
+        // GENERAL FINDINGS
+
         const generalHtml =
             generalFindings.map((finding) => {
 
@@ -1230,7 +1152,8 @@ function updateDashboardStats(data) {
 
                 let actionLinkHtml = "";
 
-                // Preserve validated Shopify policy links.
+
+                // VALIDATE SHOPIFY POLICY LINKS
 
                 if (
                     typeof finding.actionUrl === "string"
@@ -1280,6 +1203,7 @@ function updateDashboardStats(data) {
                     }
                 }
 
+
                 return `
 
                     <div class="finding">
@@ -1309,6 +1233,9 @@ function updateDashboardStats(data) {
                 `;
 
             }).join("");
+
+
+        // DISPLAY FINDINGS
 
         if (!productHtml && !generalHtml) {
             return;
@@ -1468,9 +1395,7 @@ function updateDashboardStats(data) {
 
         `;
     }
-
-
-    // ==========================================
+        // ==========================================
     // RENDER COMPLETE AUDIT RESULTS
     // ==========================================
 
@@ -1480,25 +1405,44 @@ function updateDashboardStats(data) {
 
         resultsElement.innerHTML = "";
 
-        if (!data) {
+        if (
+            !data ||
+            typeof data !== "object" ||
+            Array.isArray(data)
+        ) {
 
             resultsElement.innerHTML =
-                "<p>No audit results were returned.</p>";
+                "<p>No valid audit results were returned.</p>";
 
             return;
         }
 
+
+        // UPDATE DASHBOARD STATISTICS
+
         updateDashboardStats(data);
+
+
+        // SCORE
 
         const score =
             data.score ??
             data.auditScore ??
             data.overallScore;
 
-        if (
+        const numericScore =
+            Number(score);
+
+        const validScore =
             score !== undefined &&
-            score !== null
-        ) {
+            score !== null &&
+            score !== "" &&
+            Number.isFinite(numericScore) &&
+            numericScore >= 0 &&
+            numericScore <= 100;
+
+
+        if (validScore) {
 
             resultsElement.innerHTML += `
 
@@ -1506,7 +1450,7 @@ function updateDashboardStats(data) {
 
                     <h2>
                         Audit Score:
-                        ${escapeHtml(score)}/100
+                        ${escapeHtml(numericScore)}/100
                     </h2>
 
                     ${
@@ -1525,22 +1469,32 @@ function updateDashboardStats(data) {
             `;
         }
 
+
         // SUMMARY
 
         if (
             data.summary &&
-            typeof data.summary === "object"
+            typeof data.summary === "object" &&
+            !Array.isArray(data.summary)
         ) {
 
-            const summary = data.summary;
+            const summary =
+                data.summary;
 
-            if (complianceStatusElement) {
 
-                complianceStatusElement.innerHTML =
+            // COMPLIANCE STATUS
+
+            if (
+                complianceStatusElement &&
+                typeof summary.complianceAuditAvailable === "boolean"
+            ) {
+
+                complianceStatusElement.textContent =
                     summary.complianceAuditAvailable === true
                         ? "🟢 Compliance audit available."
                         : "🟡 Compliance availability could not be confirmed.";
             }
+
 
             resultsElement.innerHTML += `
 
@@ -1580,7 +1534,10 @@ function updateDashboardStats(data) {
 
             `;
 
-        } else if (data.summary) {
+        } else if (
+            typeof data.summary === "string" &&
+            data.summary.trim()
+        ) {
 
             resultsElement.innerHTML += `
 
@@ -1597,48 +1554,32 @@ function updateDashboardStats(data) {
             `;
         }
 
+
         // FINDINGS
 
         const findings =
-            data.findings ||
-            data.issues ||
-            [];
+            getAuditFindings(data);
 
         renderFindings(findings);
+
 
         // RECOMMENDATIONS
 
         const recommendations =
-            data.recommendations ||
-            data.recommendation ||
-            [];
+            getAuditRecommendations(data);
 
         renderRecommendations(recommendations);
 
-        updateTopRecommendations(
-            Array.isArray(recommendations)
-                ? recommendations
-                : []
-        );
+        updateTopRecommendations(recommendations);
+
 
         // FALLBACK
 
         if (
-            (!Array.isArray(data.findings) ||
-                data.findings.length === 0) &&
-
-            (!Array.isArray(data.issues) ||
-                data.issues.length === 0) &&
-
-            (!Array.isArray(data.recommendations) ||
-                data.recommendations.length === 0) &&
-
-            (!Array.isArray(data.recommendation) ||
-                data.recommendation.length === 0) &&
-
+            findings.length === 0 &&
+            recommendations.length === 0 &&
             !data.summary &&
-
-            score === undefined
+            !validScore
         ) {
 
             resultsElement.innerHTML += `
@@ -1646,6 +1587,11 @@ function updateDashboardStats(data) {
                 <div class="audit-section">
 
                     <h3>Audit Results</h3>
+
+                    <p>
+                        The audit completed, but the server did not return
+                        the expected score, findings, or recommendations.
+                    </p>
 
                     <pre>
 ${escapeHtml(
@@ -1667,7 +1613,9 @@ ${escapeHtml(
 
     async function runStoreAudit() {
 
-        console.log("🔍 Running Auditly Pro audit");
+        console.log(
+            "🔍 Running Auditly Pro audit"
+        );
 
         if (!shop) {
 
@@ -1677,6 +1625,9 @@ ${escapeHtml(
 
             return;
         }
+
+
+        // DISABLE BUTTONS
 
         if (auditButton) {
 
@@ -1689,6 +1640,9 @@ ${escapeHtml(
         if (promotionButton) {
             promotionButton.disabled = true;
         }
+
+
+        // LOADING MESSAGE
 
         if (resultsElement) {
 
@@ -1707,6 +1661,7 @@ ${escapeHtml(
             `;
         }
 
+
         try {
 
             const response =
@@ -1717,6 +1672,9 @@ ${escapeHtml(
                     }
                 );
 
+
+            // CHECK SERVER RESPONSE
+
             if (!response.ok) {
 
                 throw new Error(
@@ -1724,13 +1682,30 @@ ${escapeHtml(
                 );
             }
 
+
+            // READ AUDIT RESULTS
+
             const data =
-                await response.json();
+                await readJsonResponse(response);
 
             console.log(
                 "Audit results:",
                 data
             );
+
+
+            // CHECK AUDIT SUCCESS
+
+            if (
+                !data ||
+                typeof data !== "object" ||
+                Array.isArray(data)
+            ) {
+
+                throw new Error(
+                    "The audit returned an invalid response."
+                );
+            }
 
             if (data.success === false) {
 
@@ -1740,7 +1715,13 @@ ${escapeHtml(
                 );
             }
 
+
+            // DISPLAY RESULTS
+
             renderAuditResults(data);
+
+
+            // SCROLL TO RESULTS
 
             if (resultsElement) {
 
@@ -1780,6 +1761,9 @@ ${escapeHtml(
 
         } finally {
 
+
+            // RESTORE BUTTONS
+
             if (auditButton) {
 
                 auditButton.disabled = false;
@@ -1793,6 +1777,7 @@ ${escapeHtml(
             }
         }
     }
+
 
     // ==========================================
     // BUTTON EVENTS
@@ -1831,503 +1816,73 @@ ${escapeHtml(
     }
 
 
-// ==========================================
-// AUDITLY PRO FLIP CARDS
-// ==========================================
-
-document.querySelectorAll(".flip-card").forEach((card) => {
-
-    function flipCard() {
-
-        const isFlipped =
-            card.classList.toggle("is-flipped");
-
-        card.setAttribute(
-            "aria-pressed",
-            String(isFlipped)
-        );
-    }
-
-    // PHONE TAP AND MOUSE CLICK
-
-    card.addEventListener("click", (event) => {
-
-        // Allow links on the back of cards
-        // to work without flipping the card.
-
-        if (event.target.closest("a")) {
-            return;
-        }
-
-        flipCard();
-    });
-
-    // KEYBOARD ACCESSIBILITY
-
-    card.addEventListener("keydown", (event) => {
-
-        if (
-            event.key === "Enter" ||
-            event.key === " "
-        ) {
-
-            event.preventDefault();
-            flipCard();
-        }
-    });
-
-});
-
-    // ==========================================
-    // AUDITLY PRO — LARGE AUDIT HISTORY GRAPH
-    // ==========================================
-
-    async function loadAuditHistoryCharts() {
-
-        const periodSelect =
-            document.getElementById(
-                "audit-history-period"
-            );
-
-        const chart =
-            document.getElementById(
-                "audit-history-large-chart"
-            );
-
-        const status =
-            document.getElementById(
-                "audit-history-large-status"
-            );
-
-        const latestScore =
-            document.getElementById(
-                "history-latest-score"
-            );
-
-        const totalAudits =
-            document.getElementById(
-                "history-total-audits"
-            );
-
-        const firstAudit =
-            document.getElementById(
-                "history-first-audit"
-            );
-
-        if (!chart) return;
-
-        async function loadHistory(period) {
-
-            if (status) {
-                status.textContent =
-                    "Loading audit history...";
-            }
-
-            try {
-
-                const response =
-                    await fetch(
-                        `/api/audit-history?period=${encodeURIComponent(period)}`,
-                        {
-                            method: "GET",
-                            cache: "no-store"
-                        }
-                    );
-
-                if (!response.ok) {
-
-                    throw new Error(
-                        `History request failed: ${response.status}`
-                    );
-                }
-
-                const data =
-                    await response.json();
-
-                if (
-                    !data ||
-                    data.success !== true ||
-                    !Array.isArray(data.history)
-                ) {
-
-                    throw new Error(
-                        "Invalid audit history response."
-                    );
-                }
-
-                const history =
-                    data.history.filter((record) => {
-
-                        return (
-                            record &&
-                            Number.isFinite(
-                                Number(record.score)
-                            ) &&
-                            record.audit_date &&
-                            !Number.isNaN(
-                                new Date(record.audit_date).getTime()
-                            )
-                        );
-
-                    });
-
-                drawLargeAuditHistory(history);
-
-            } catch (error) {
-
-                console.error(
-                    "Audit history loading error:",
-                    error
-                );
-
-                chart.innerHTML = `
-                    <text
-                        x="450"
-                        y="150"
-                        text-anchor="middle"
-                        fill="#c0392b"
-                        font-size="15"
-                    >
-                        Unable to load audit history
-                    </text>
-                `;
-
-                if (status) {
-                    status.textContent =
-                        "Audit history could not be loaded. Please try again.";
-                }
-
-            }
-        }
-
-        function drawLargeAuditHistory(history) {
-
-            const width = 900;
-            const height = 300;
-
-            const left = 45;
-            const right = 25;
-            const top = 25;
-            const bottom = 45;
-
-            const chartWidth =
-                width - left - right;
-
-            const chartHeight =
-                height - top - bottom;
-
-            if (latestScore) {
-                latestScore.textContent =
-                    history.length
-                        ? `${history[history.length - 1].score}/100`
-                        : "—";
-            }
-
-            if (totalAudits) {
-                totalAudits.textContent =
-                    history.length;
-            }
-
-            if (firstAudit) {
-
-                firstAudit.textContent =
-                    history.length
-                        ? new Date(
-                            history[0].audit_date
-                        ).toLocaleDateString()
-                        : "—";
-            }
-
-            if (history.length === 0) {
-
-                chart.innerHTML = `
-                    <text
-                        x="450"
-                        y="145"
-                        text-anchor="middle"
-                        fill="#718096"
-                        font-size="16"
-                    >
-                        Complete an audit to begin building your history
-                    </text>
-                `;
-
-                if (status) {
-                    status.textContent =
-                        "No saved audits found for this period.";
-                }
-
-                return;
-            }
-
-            const dates =
-                history.map((record) =>
-                    new Date(record.audit_date).getTime()
-                );
-
-            const firstDate =
-                Math.min(...dates);
-
-            const lastDate =
-                Math.max(...dates);
-
-            const points =
-                history.map((record, index) => {
-
-                    const date =
-                        new Date(record.audit_date).getTime();
-
-                    const x =
-                        firstDate === lastDate
-                            ? left + chartWidth / 2
-                            : left +
-                                (
-                                    (date - firstDate) /
-                                    (lastDate - firstDate)
-                                ) * chartWidth;
-
-                    const score =
-                        Math.max(
-                            0,
-                            Math.min(
-                                100,
-                                Number(record.score)
-                            )
-                        );
-
-                    const y =
-                        top +
-                        (
-                            (100 - score) / 100
-                        ) * chartHeight;
-
-                    return {
-                        x,
-                        y,
-                        score,
-                        date
-                    };
-
-                });
-
-            let svg = "";
-
-            // HORIZONTAL GRID LINES
-
-            [0, 25, 50, 75, 100].forEach((value) => {
-
-                const y =
-                    top +
-                    (
-                        (100 - value) / 100
-                    ) * chartHeight;
-
-                svg += `
-                    <line
-                        x1="${left}"
-                        y1="${y}"
-                        x2="${width - right}"
-                        y2="${y}"
-                        stroke="#e5eaf1"
-                        stroke-width="1"
-                    />
-
-                    <text
-                        x="32"
-                        y="${y + 4}"
-                        text-anchor="end"
-                        fill="#718096"
-                        font-size="11"
-                    >
-                        ${value}
-                    </text>
-                `;
-
-            });
-
-            // SCORE LINE
-
-            if (points.length > 1) {
-
-                const coordinates =
-                    points.map((point) =>
-                        `${point.x},${point.y}`
-                    ).join(" ");
-
-                svg += `
-                    <polyline
-                        points="${coordinates}"
-                        fill="none"
-                        stroke="#1689d5"
-                        stroke-width="4"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    />
-                `;
-            }
-
-            // AUDIT SCORE POINTS
-
-            points.forEach((point) => {
-
-                svg += `
-                    <circle
-                        cx="${point.x}"
-                        cy="${point.y}"
-                        r="5"
-                        fill="#ffffff"
-                        stroke="#1689d5"
-                        stroke-width="3"
-                    />
-                `;
-
-            });
-
-            // FIRST AND LAST DATE LABELS
-
-            const firstLabel =
-                new Date(
-                    points[0].date
-                ).toLocaleDateString(
-                    undefined,
-                    {
-                        month: "short",
-                        day: "numeric",
-                        year: "2-digit"
-                    }
-                );
-
-            const lastLabel =
-                new Date(
-                    points[points.length - 1].date
-                ).toLocaleDateString(
-                    undefined,
-                    {
-                        month: "short",
-                        day: "numeric",
-                        year: "2-digit"
-                    }
-                );
-
-            svg += `
-                <text
-                    x="${left}"
-                    y="${height - 12}"
-                    fill="#718096"
-                    font-size="11"
-                >
-                    ${firstLabel}
-                </text>
-
-                <text
-                    x="${width - right}"
-                    y="${height - 12}"
-                    text-anchor="end"
-                    fill="#718096"
-                    font-size="11"
-                >
-                    ${lastLabel}
-                </text>
-            `;
-
-            chart.innerHTML = svg;
-
-            if (status) {
-
-                status.textContent =
-                    `${history.length} completed audit${history.length === 1 ? "" : "s"} displayed.`;
-            }
-        }
-
-        // PERIOD SELECTOR
-
-        if (
-            periodSelect &&
-            !periodSelect.dataset.listenerAttached
-        ) {
-
-            periodSelect.addEventListener(
-                "change",
-                () => {
-                    loadHistory(periodSelect.value);
-                }
-            );
-
-            periodSelect.dataset.listenerAttached =
-                "true";
-        }
-
-        await loadHistory(
-            periodSelect
-                ? periodSelect.value
-                : "1m"
-        );
-    }
-
     // ==========================================
     // INITIALIZE DASHBOARD
     // ==========================================
 
-    
-async function initializeDashboard() {
+    async function initializeDashboard() {
 
-    try {
-
-        console.log(
-            "Starting Shopify token exchange..."
-        );
-
-        const response =
-            await fetch(
-                "/auth/token-exchange",
-                {
-                    method: "POST"
-                }
-            );
-
-        if (!response.ok) {
-
-            console.warn(
-                "Shopify token exchange not completed:",
-                response.status
-            );
-
-        } else {
-
-            const data =
-                await response.json();
+        try {
 
             console.log(
-                "Shopify token exchange:",
-                data
+                "Starting Shopify token exchange..."
+            );
+
+            const response =
+                await fetch(
+                    "/auth/token-exchange",
+                    {
+                        method: "POST"
+                    }
+                );
+
+            if (!response.ok) {
+
+                console.warn(
+                    "Shopify token exchange not completed:",
+                    response.status
+                );
+
+            } else {
+
+                const data =
+                    await readJsonResponse(response);
+
+                console.log(
+                    "Shopify token exchange:",
+                    data
+                );
+            }
+
+        } catch (error) {
+
+            console.warn(
+                "Shopify token exchange error:",
+                error
             );
         }
 
-    } catch (error) {
 
-        console.warn(
-            "Shopify token exchange error:",
-            error
+        // CHECK DASHBOARD SERVICES
+
+        await checkServerStatus();
+
+        await checkShopifyConnection();
+
+        await checkComplianceAvailability();
+
+        await checkSubscription();
+
+
+        console.log(
+            "✅ Auditly Pro dashboard initialized"
         );
     }
 
-    await checkServerStatus();
 
-    await checkShopifyConnection();
+    // START DASHBOARD
 
-    await checkComplianceAvailability();
+    initializeDashboard();
 
-    await checkSubscription();
-
-    // LOAD SAVED AUDIT HISTORY
-
-    if (typeof loadAuditHistoryCharts === "function") {
-
-        await loadAuditHistoryCharts();
-
-    }
-
-    console.log(
-        "✅ Auditly Pro dashboard initialized"
-    );
-}
+});
+    
