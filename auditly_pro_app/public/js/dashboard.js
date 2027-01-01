@@ -564,100 +564,358 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // POLICIES
 
-        const policiesCount =
-            document.getElementById("policies-count");
+
+function updateDashboardStats(data) {
+
+    if (!data) return;
+
+    const summary =
+        data.summary &&
+        typeof data.summary === "object"
+            ? data.summary
+            : {};
+
+    const score =
+        data.score ??
+        data.auditScore ??
+        data.overallScore;
+
+    // FINDINGS
+
+    // Prefer findings to avoid counting the same
+    // results twice if both arrays are supplied.
+
+    const findings =
+        Array.isArray(data.findings)
+            ? data.findings
+            : Array.isArray(data.issues)
+                ? data.issues
+                : [];
+
+    // SCORE
+
+    const scoreElement =
+        document.getElementById("dashboard-score");
+
+    const ratingElement =
+        document.getElementById("dashboard-rating");
+
+    if (
+        scoreElement &&
+        score !== undefined &&
+        score !== null
+    ) {
+
+        scoreElement.textContent = score;
+
+        const numericScore =
+            Number(score);
+
+        const ring =
+            document.querySelector(".score-ring");
 
         if (
-            policiesCount &&
-            summary.policiesFound !== undefined
+            ring &&
+            Number.isFinite(numericScore)
         ) {
 
-            policiesCount.textContent =
-                summary.policiesFound;
+            const safeScore =
+                Math.max(
+                    0,
+                    Math.min(100, numericScore)
+                );
+
+            ring.style.background =
+                `conic-gradient(
+                    #12ad79 ${safeScore * 3.6}deg,
+                    #dceee8 ${safeScore * 3.6}deg
+                )`;
         }
-
-        // APPS
-
-        // The current audit summary does not supply
-        // an apps-reviewed count.
-        // Leave the card as unavailable rather
-        // than inventing a number.
-
-        const appsCount =
-            document.getElementById("apps-count");
-
-        if (appsCount) {
-            appsCount.textContent = "—";
-        }
-
-        // CRITICAL ISSUES
-
-        const criticalCount =
-            document.getElementById("critical-count");
-
-        const criticalMessage =
-            document.getElementById("critical-message");
-
-        const findings =
-            [
-                ...(Array.isArray(data.findings)
-                    ? data.findings
-                    : []),
-
-                ...(Array.isArray(data.issues)
-                    ? data.issues
-                    : [])
-            ];
-
-        const criticalIssues =
-            findings.filter((finding) => {
-
-                if (
-                    !finding ||
-                    typeof finding !== "object"
-                ) {
-                    return false;
-                }
-
-                return String(
-                    finding.severity || ""
-                ).toLowerCase() === "critical";
-
-            });
-
-        if (criticalCount) {
-
-            criticalCount.textContent =
-                criticalIssues.length;
-        }
-
-        if (criticalMessage) {
-
-            criticalMessage.textContent =
-                criticalIssues.length === 0
-                    ? "No Critical Findings"
-                    : "Requires Attention";
-        }
-
-        // CHART SCORE
-
-        const chartScore =
-            document.getElementById("chart-score");
-
-        if (
-            chartScore &&
-            score !== undefined &&
-            score !== null
-        ) {
-
-            chartScore.textContent =
-                `${score}/100`;
-
-            chartScore.style.display =
-                "block";
-        }
-
     }
+
+    if (ratingElement) {
+
+        ratingElement.textContent =
+            data.rating ||
+            (
+                Number(score) >= 90
+                    ? "✓ Excellent"
+                    : "Audit Complete"
+            );
+    }
+
+    // STORE HEALTH MESSAGE
+
+    const healthMessage =
+        document.getElementById("health-message");
+
+    if (healthMessage) {
+
+        healthMessage.textContent =
+            `${findings.length} reported findings. Review your audit results and recommendations below.`;
+    }
+
+    // PRODUCTS SCANNED
+
+    const productsCount =
+        document.getElementById("products-count");
+
+    if (
+        productsCount &&
+        summary.totalProducts !== undefined
+    ) {
+
+        productsCount.textContent =
+            summary.totalProducts;
+    }
+
+    // PRODUCT ISSUES
+
+    const productFindings =
+        findings.filter((finding) => {
+
+            if (!finding || typeof finding !== "object") {
+                return false;
+            }
+
+            return Boolean(
+                finding.productId ||
+                finding.productTitle
+            );
+        });
+
+    const uniqueProducts = new Map();
+
+    productFindings.forEach((finding) => {
+
+        const key =
+            String(
+                finding.productId ||
+                finding.productTitle
+            );
+
+        if (!uniqueProducts.has(key)) {
+            uniqueProducts.set(key, finding);
+        }
+    });
+
+    const productIssueCount =
+        summary.productsWithIssues !== undefined
+            ? summary.productsWithIssues
+            : uniqueProducts.size;
+
+    const productIssuesCountElement =
+        document.getElementById(
+            "products-issues-count"
+        );
+
+    const productIssuesDetail =
+        document.getElementById(
+            "products-issues-detail"
+        );
+
+    if (productIssuesCountElement) {
+
+        productIssuesCountElement.textContent =
+            productIssueCount;
+    }
+
+    if (productIssuesDetail) {
+
+        if (uniqueProducts.size > 0) {
+
+            productIssuesDetail.textContent =
+                Array.from(uniqueProducts.values())
+                    .slice(0, 3)
+                    .map((finding) =>
+                        finding.productTitle ||
+                        "Product with reported issues"
+                    )
+                    .join(" • ");
+
+        } else {
+
+            productIssuesDetail.textContent =
+                Number(productIssueCount) > 0
+                    ? "Products with issues were identified in this audit."
+                    : "No product issues identified.";
+        }
+    }
+
+    // POLICIES CHECKED
+
+    const policiesCount =
+        document.getElementById("policies-count");
+
+    if (
+        policiesCount &&
+        summary.policiesFound !== undefined
+    ) {
+
+        policiesCount.textContent =
+            summary.policiesFound;
+    }
+
+    // POLICY ISSUES
+
+    const policyFindings =
+        findings.filter((finding) => {
+
+            if (!finding || typeof finding !== "object") {
+                return false;
+            }
+
+            const category =
+                String(
+                    finding.category ||
+                    finding.type ||
+                    ""
+                ).toLowerCase();
+
+            return Boolean(
+                finding.policyName ||
+                finding.policy ||
+                finding.policyType ||
+                category.includes("policy")
+            );
+        });
+
+    const policyIssueCount =
+        summary.policiesMissing !== undefined
+            ? summary.policiesMissing
+            : policyFindings.length;
+
+    const policyIssuesCountElement =
+        document.getElementById(
+            "policies-issues-count"
+        );
+
+    const policyIssuesDetail =
+        document.getElementById(
+            "policies-issues-detail"
+        );
+
+    if (policyIssuesCountElement) {
+
+        policyIssuesCountElement.textContent =
+            policyIssueCount;
+    }
+
+    if (policyIssuesDetail) {
+
+        if (policyFindings.length > 0) {
+
+            policyIssuesDetail.textContent =
+                policyFindings
+                    .slice(0, 3)
+                    .map((finding) =>
+                        finding.policyName ||
+                        finding.policy ||
+                        finding.policyType ||
+                        finding.title ||
+                        "Policy finding"
+                    )
+                    .join(" • ");
+
+        } else {
+
+            policyIssuesDetail.textContent =
+                Number(policyIssueCount) > 0
+                    ? "Policy issues were identified in this audit."
+                    : "No missing policies identified.";
+        }
+    }
+
+    // APPS AND INTEGRATIONS
+
+    // App auditing is not currently included
+    // in the audit summary.
+
+    const appsCount =
+        document.getElementById("apps-count");
+
+    const appsIssuesDetail =
+        document.getElementById(
+            "apps-issues-detail"
+        );
+
+    if (appsCount) {
+        appsCount.textContent = "—";
+    }
+
+    if (appsIssuesDetail) {
+
+        appsIssuesDetail.textContent =
+            "App auditing isn't available in the current audit yet.";
+    }
+
+    // CRITICAL ISSUES
+
+    const criticalCount =
+        document.getElementById("critical-count");
+
+    const criticalMessage =
+        document.getElementById("critical-message");
+
+    const criticalIssues =
+        findings.filter((finding) => {
+
+            if (!finding || typeof finding !== "object") {
+                return false;
+            }
+
+            return String(
+                finding.severity || ""
+            ).toLowerCase() === "critical";
+        });
+
+    if (criticalCount) {
+
+        criticalCount.textContent =
+            criticalIssues.length;
+    }
+
+    if (criticalMessage) {
+
+        criticalMessage.textContent =
+            criticalIssues.length === 0
+                ? "No Critical Findings"
+                : "Requires Attention";
+    }
+
+    // CRITICAL FLIP-CARD DETAILS
+
+    const criticalIssuesDetail =
+        document.getElementById(
+            "critical-issues-detail"
+        );
+
+    if (criticalIssuesDetail) {
+
+        criticalIssuesDetail.textContent =
+            criticalIssues.length;
+    }
+
+    // OLD CHART SCORE COMPATIBILITY
+
+    const chartScore =
+        document.getElementById("chart-score");
+
+    if (
+        chartScore &&
+        score !== undefined &&
+        score !== null
+    ) {
+
+        chartScore.textContent =
+            `${score}/100`;
+
+        chartScore.style.display =
+            "block";
+    }
+
+}
+
 
     // ==========================================
     // UPDATE TOP RECOMMENDATIONS
