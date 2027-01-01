@@ -1831,6 +1831,53 @@ ${escapeHtml(
     }
 
 
+// ==========================================
+// AUDITLY PRO FLIP CARDS
+// ==========================================
+
+document.querySelectorAll(".flip-card").forEach((card) => {
+
+    function flipCard() {
+
+        const isFlipped =
+            card.classList.toggle("is-flipped");
+
+        card.setAttribute(
+            "aria-pressed",
+            String(isFlipped)
+        );
+    }
+
+    // PHONE TAP AND MOUSE CLICK
+
+    card.addEventListener("click", (event) => {
+
+        // Allow links on the back of cards
+        // to work without flipping the card.
+
+        if (event.target.closest("a")) {
+            return;
+        }
+
+        flipCard();
+    });
+
+    // KEYBOARD ACCESSIBILITY
+
+    card.addEventListener("keydown", (event) => {
+
+        if (
+            event.key === "Enter" ||
+            event.key === " "
+        ) {
+
+            event.preventDefault();
+            flipCard();
+        }
+    });
+
+});
+
     // ==========================================
     // INITIALIZE DASHBOARD
     // ==========================================
