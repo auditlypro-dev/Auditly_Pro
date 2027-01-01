@@ -1882,61 +1882,66 @@ document.querySelectorAll(".flip-card").forEach((card) => {
     // INITIALIZE DASHBOARD
     // ==========================================
 
-    async function initializeDashboard() {
+    
+async function initializeDashboard() {
 
-        try {
+    try {
 
-            console.log(
-                "Starting Shopify token exchange..."
+        console.log(
+            "Starting Shopify token exchange..."
+        );
+
+        const response =
+            await fetch(
+                "/auth/token-exchange",
+                {
+                    method: "POST"
+                }
             );
 
-            const response =
-                await fetch(
-                    "/auth/token-exchange",
-                    {
-                        method: "POST"
-                    }
-                );
-
-            if (!response.ok) {
-
-                console.warn(
-                    "Shopify token exchange not completed:",
-                    response.status
-                );
-
-            } else {
-
-                const data =
-                    await response.json();
-
-                console.log(
-                    "Shopify token exchange:",
-                    data
-                );
-            }
-
-        } catch (error) {
+        if (!response.ok) {
 
             console.warn(
-                "Shopify token exchange error:",
-                error
+                "Shopify token exchange not completed:",
+                response.status
+            );
+
+        } else {
+
+            const data =
+                await response.json();
+
+            console.log(
+                "Shopify token exchange:",
+                data
             );
         }
 
-        await checkServerStatus();
+    } catch (error) {
 
-        await checkShopifyConnection();
-
-        await checkComplianceAvailability();
-
-        await checkSubscription();
-
-        console.log(
-            "✅ Auditly Pro dashboard initialized"
+        console.warn(
+            "Shopify token exchange error:",
+            error
         );
     }
 
-    initializeDashboard();
+    await checkServerStatus();
 
-});
+    await checkShopifyConnection();
+
+    await checkComplianceAvailability();
+
+    await checkSubscription();
+
+    // LOAD SAVED AUDIT HISTORY
+
+    if (typeof loadAuditHistoryCharts === "function") {
+
+        await loadAuditHistoryCharts();
+
+    }
+
+    console.log(
+        "✅ Auditly Pro dashboard initialized"
+    );
+}
