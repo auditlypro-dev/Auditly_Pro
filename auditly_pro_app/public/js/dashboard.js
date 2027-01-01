@@ -1879,6 +1879,392 @@ document.querySelectorAll(".flip-card").forEach((card) => {
 });
 
     // ==========================================
+    // AUDITLY PRO — LARGE AUDIT HISTORY GRAPH
+    // ==========================================
+
+    async function loadAuditHistoryCharts() {
+
+        const periodSelect =
+            document.getElementById(
+                "audit-history-period"
+            );
+
+        const chart =
+            document.getElementById(
+                "audit-history-large-chart"
+            );
+
+        const status =
+            document.getElementById(
+                "audit-history-large-status"
+            );
+
+        const latestScore =
+            document.getElementById(
+                "history-latest-score"
+            );
+
+        const totalAudits =
+            document.getElementById(
+                "history-total-audits"
+            );
+
+        const firstAudit =
+            document.getElementById(
+                "history-first-audit"
+            );
+
+        if (!chart) return;
+
+        async function loadHistory(period) {
+
+            if (status) {
+                status.textContent =
+                    "Loading audit history...";
+            }
+
+            try {
+
+                const response =
+                    await fetch(
+                        `/api/audit-history?period=${encodeURIComponent(period)}`,
+                        {
+                            method: "GET",
+                            cache: "no-store"
+                        }
+                    );
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        `History request failed: ${response.status}`
+                    );
+                }
+
+                const data =
+                    await response.json();
+
+                if (
+                    !data ||
+                    data.success !== true ||
+                    !Array.isArray(data.history)
+                ) {
+
+                    throw new Error(
+                        "Invalid audit history response."
+                    );
+                }
+
+                const history =
+                    data.history.filter((record) => {
+
+                        return (
+                            record &&
+                            Number.isFinite(
+                                Number(record.score)
+                            ) &&
+                            record.audit_date &&
+                            !Number.isNaN(
+                                new Date(record.audit_date).getTime()
+                            )
+                        );
+
+                    });
+
+                drawLargeAuditHistory(history);
+
+            } catch (error) {
+
+                console.error(
+                    "Audit history loading error:",
+                    error
+                );
+
+                chart.innerHTML = `
+                    <text
+                        x="450"
+                        y="150"
+                        text-anchor="middle"
+                        fill="#c0392b"
+                        font-size="15"
+                    >
+                        Unable to load audit history
+                    </text>
+                `;
+
+                if (status) {
+                    status.textContent =
+                        "Audit history could not be loaded. Please try again.";
+                }
+
+            }
+        }
+
+        function drawLargeAuditHistory(history) {
+
+            const width = 900;
+            const height = 300;
+
+            const left = 45;
+            const right = 25;
+            const top = 25;
+            const bottom = 45;
+
+            const chartWidth =
+                width - left - right;
+
+            const chartHeight =
+                height - top - bottom;
+
+            if (latestScore) {
+                latestScore.textContent =
+                    history.length
+                        ? `${history[history.length - 1].score}/100`
+                        : "—";
+            }
+
+            if (totalAudits) {
+                totalAudits.textContent =
+                    history.length;
+            }
+
+            if (firstAudit) {
+
+                firstAudit.textContent =
+                    history.length
+                        ? new Date(
+                            history[0].audit_date
+                        ).toLocaleDateString()
+                        : "—";
+            }
+
+            if (history.length === 0) {
+
+                chart.innerHTML = `
+                    <text
+                        x="450"
+                        y="145"
+                        text-anchor="middle"
+                        fill="#718096"
+                        font-size="16"
+                    >
+                        Complete an audit to begin building your history
+                    </text>
+                `;
+
+                if (status) {
+                    status.textContent =
+                        "No saved audits found for this period.";
+                }
+
+                return;
+            }
+
+            const dates =
+                history.map((record) =>
+                    new Date(record.audit_date).getTime()
+                );
+
+            const firstDate =
+                Math.min(...dates);
+
+            const lastDate =
+                Math.max(...dates);
+
+            const points =
+                history.map((record, index) => {
+
+                    const date =
+                        new Date(record.audit_date).getTime();
+
+                    const x =
+                        firstDate === lastDate
+                            ? left + chartWidth / 2
+                            : left +
+                                (
+                                    (date - firstDate) /
+                                    (lastDate - firstDate)
+                                ) * chartWidth;
+
+                    const score =
+                        Math.max(
+                            0,
+                            Math.min(
+                                100,
+                                Number(record.score)
+                            )
+                        );
+
+                    const y =
+                        top +
+                        (
+                            (100 - score) / 100
+                        ) * chartHeight;
+
+                    return {
+                        x,
+                        y,
+                        score,
+                        date
+                    };
+
+                });
+
+            let svg = "";
+
+            // HORIZONTAL GRID LINES
+
+            [0, 25, 50, 75, 100].forEach((value) => {
+
+                const y =
+                    top +
+                    (
+                        (100 - value) / 100
+                    ) * chartHeight;
+
+                svg += `
+                    <line
+                        x1="${left}"
+                        y1="${y}"
+                        x2="${width - right}"
+                        y2="${y}"
+                        stroke="#e5eaf1"
+                        stroke-width="1"
+                    />
+
+                    <text
+                        x="32"
+                        y="${y + 4}"
+                        text-anchor="end"
+                        fill="#718096"
+                        font-size="11"
+                    >
+                        ${value}
+                    </text>
+                `;
+
+            });
+
+            // SCORE LINE
+
+            if (points.length > 1) {
+
+                const coordinates =
+                    points.map((point) =>
+                        `${point.x},${point.y}`
+                    ).join(" ");
+
+                svg += `
+                    <polyline
+                        points="${coordinates}"
+                        fill="none"
+                        stroke="#1689d5"
+                        stroke-width="4"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    />
+                `;
+            }
+
+            // AUDIT SCORE POINTS
+
+            points.forEach((point) => {
+
+                svg += `
+                    <circle
+                        cx="${point.x}"
+                        cy="${point.y}"
+                        r="5"
+                        fill="#ffffff"
+                        stroke="#1689d5"
+                        stroke-width="3"
+                    />
+                `;
+
+            });
+
+            // FIRST AND LAST DATE LABELS
+
+            const firstLabel =
+                new Date(
+                    points[0].date
+                ).toLocaleDateString(
+                    undefined,
+                    {
+                        month: "short",
+                        day: "numeric",
+                        year: "2-digit"
+                    }
+                );
+
+            const lastLabel =
+                new Date(
+                    points[points.length - 1].date
+                ).toLocaleDateString(
+                    undefined,
+                    {
+                        month: "short",
+                        day: "numeric",
+                        year: "2-digit"
+                    }
+                );
+
+            svg += `
+                <text
+                    x="${left}"
+                    y="${height - 12}"
+                    fill="#718096"
+                    font-size="11"
+                >
+                    ${firstLabel}
+                </text>
+
+                <text
+                    x="${width - right}"
+                    y="${height - 12}"
+                    text-anchor="end"
+                    fill="#718096"
+                    font-size="11"
+                >
+                    ${lastLabel}
+                </text>
+            `;
+
+            chart.innerHTML = svg;
+
+            if (status) {
+
+                status.textContent =
+                    `${history.length} completed audit${history.length === 1 ? "" : "s"} displayed.`;
+            }
+        }
+
+        // PERIOD SELECTOR
+
+        if (
+            periodSelect &&
+            !periodSelect.dataset.listenerAttached
+        ) {
+
+            periodSelect.addEventListener(
+                "change",
+                () => {
+                    loadHistory(periodSelect.value);
+                }
+            );
+
+            periodSelect.dataset.listenerAttached =
+                "true";
+        }
+
+        await loadHistory(
+            periodSelect
+                ? periodSelect.value
+                : "1m"
+        );
+    }
+
+    // ==========================================
     // INITIALIZE DASHBOARD
     // ==========================================
 
