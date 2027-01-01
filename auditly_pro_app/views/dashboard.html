@@ -119,14 +119,17 @@
 
         </nav>
 
+
         <!-- SUBSCRIPTION -->
 
         <div class="sidebar-plan">
 
             <div class="plan-heading">
+
                 <span class="crown-icon">♛</span>
 
                 <strong>Pro Plan</strong>
+
             </div>
 
             <div id="subscription">
@@ -163,6 +166,7 @@
         id="dashboard"
     >
 
+
         <!-- TOP STATUS BAR -->
 
         <div class="topbar">
@@ -170,11 +174,13 @@
             <div class="topbar-left">
 
                 <span class="system-indicator">
+
                     <span class="online-dot"></span>
 
                     <span id="status">
                         Checking server...
                     </span>
+
                 </span>
 
                 <span class="topbar-divider">|</span>
@@ -235,7 +241,8 @@
 
         <section class="overview-grid">
 
-            <!-- STORE HEALTH -->
+
+            <!-- STORE HEALTH CARD -->
 
             <div class="health-card">
 
@@ -291,539 +298,399 @@
             </div>
 
 
-            <!-- PRODUCTS -->
+            <!-- PRODUCTS SCANNED FLIP CARD -->
 
             <div
-                class="stat-card products-stat"
+                class="stat-card products-stat flip-card"
                 id="products"
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+                aria-label="Products scanned. Tap to view product issues."
             >
 
-                <div class="stat-icon">▣</div>
+                <div class="flip-card-inner">
 
-                <strong id="products-count">—</strong>
+                    <div class="flip-card-face flip-card-front">
 
-                <p>
-                    Products<br>
-                    Scanned
-                </p>
+                        <div class="stat-icon">📦</div>
 
-                <span class="stat-caption">
-                    Shopify Products
-                </span>
+                        <strong id="products-count">
+                            —
+                        </strong>
 
-                <div class="stat-wave blue-wave"></div>
+                        <p>
+                            Products<br>
+                            Scanned
+                        </p>
 
-            </div>
+                        <span class="stat-caption">
+                            Store Products
+                        </span>
 
+                        <div class="stat-wave blue-wave"></div>
 
-            <!-- POLICIES -->
+                        <span class="flip-hint">
+                            Tap to view details ↻
+                        </span>
 
-            <div
-                class="stat-card policies-stat"
-                id="policies"
-            >
+                    </div>
 
-                <div class="stat-icon">⬡</div>
+                    <div class="flip-card-face flip-card-back">
 
-                <strong id="policies-count">—</strong>
+                        <h3>
+                            Product Issues
+                        </h3>
 
-                <p>
-                    Policies<br>
-                    Checked
-                </p>
+                        <strong id="products-issues-count">
+                            —
+                        </strong>
 
-                <span class="stat-caption">
-                    Compliance
-                </span>
+                        <p id="products-issues-detail">
+                            Run an audit to view product findings.
+                        </p>
 
-                <div class="stat-wave purple-wave"></div>
+                        <a href="#audit-results">
+                            View Product Findings →
+                        </a>
 
-            </div>
+                        <span class="flip-hint">
+                            Tap to flip back ↻
+                        </span>
 
+                    </div>
 
-            <!-- APPS -->
-
-            <div
-                class="stat-card apps-stat"
-                id="integrations"
-            >
-
-                <div class="stat-icon">✣</div>
-
-                <strong id="apps-count">—</strong>
-
-                <p>
-
-<!-- DASHBOARD OVERVIEW -->
-
-<section class="overview-grid">
-
-    
-<!-- STORE HEALTH CARD -->
-
-<div class="health-card">
-
-    <div class="health-score-area">
-
-        <div class="score-ring">
-
-            <div class="score-inner">
-
-                <strong id="dashboard-score">—</strong>
-
-                <span>/100</span>
-
-                <div
-                    class="score-rating"
-                    id="dashboard-rating"
-                >
-                    Awaiting Audit
                 </div>
 
             </div>
 
-        </div>
 
-    </div>
+            <!-- POLICIES CHECKED FLIP CARD -->
 
-    <div class="health-divider"></div>
+            <div
+                class="stat-card policies-stat flip-card"
+                id="policies"
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+                aria-label="Policies checked. Tap to view policy issues."
+            >
 
-    <div class="health-description">
+                <div class="flip-card-inner">
 
-        <h2>
-            Your Store Health
-            <span>is Looking Good!</span>
-        </h2>
+                    <div class="flip-card-face flip-card-front">
 
-        <p id="health-message">
-            Run your first audit to discover your store's health and improvement opportunities.
-        </p>
+                        <div class="stat-icon">📋</div>
 
-        <a
-            href="#audit-results"
-            class="report-link"
+                        <strong id="policies-count">
+                            —
+                        </strong>
+
+                        <p>
+                            Policies<br>
+                            Checked
+                        </p>
+
+                        <span class="stat-caption">
+                            Store Policies
+                        </span>
+
+                        <div class="stat-wave purple-wave"></div>
+
+                        <span class="flip-hint">
+                            Tap to view details ↻
+                        </span>
+
+                    </div>
+
+                    <div class="flip-card-face flip-card-back">
+
+                        <h3>
+                            Policy Issues
+                        </h3>
+
+                        <strong id="policies-issues-count">
+                            —
+                        </strong>
+
+                        <p id="policies-issues-detail">
+                            Run an audit to view policy findings.
+                        </p>
+
+                        <a href="#audit-results">
+                            View Policy Findings →
+                        </a>
+
+                        <span class="flip-hint">
+                            Tap to flip back ↻
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- APPS AND INTEGRATIONS FLIP CARD -->
+
+            <div
+                class="stat-card apps-stat flip-card"
+                id="integrations"
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+                aria-label="Integrations reviewed. Tap to view details."
+            >
+
+                <div class="flip-card-inner">
+
+                    <div class="flip-card-face flip-card-front">
+
+                        <div class="stat-icon">🔗</div>
+
+                        <strong id="apps-count">
+                            —
+                        </strong>
+
+                        <p>
+                            Apps &amp;<br>
+                            Integrations
+                        </p>
+
+                        <span class="stat-caption">
+                            Connected Services
+                        </span>
+
+                        <div class="stat-wave teal-wave"></div>
+
+                        <span class="flip-hint">
+                            Tap to view details ↻
+                        </span>
+
+                    </div>
+
+                    <div class="flip-card-face flip-card-back">
+
+                        <h3>
+                            App Review
+                        </h3>
+
+                        <strong>—</strong>
+
+                        <p id="apps-issues-detail">
+                            App auditing isn't available
+                            in the current audit yet.
+                        </p>
+
+                        <span class="flip-hint">
+                            Tap to flip back ↻
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- CRITICAL ISSUES FLIP CARD -->
+
+            <div
+                class="stat-card critical-stat flip-card"
+                id="critical"
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+                aria-label="Critical issues. Tap to view critical findings."
+            >
+
+                <div class="flip-card-inner">
+
+                    <div class="flip-card-face flip-card-front">
+
+                        <div class="stat-icon">★</div>
+
+                        <strong id="critical-count">
+                            —
+                        </strong>
+
+                        <p>
+                            Critical<br>
+                            Issues
+                        </p>
+
+                        <span
+                            class="stat-caption"
+                            id="critical-message"
+                        >
+                            Awaiting Audit
+                        </span>
+
+                        <div class="stat-wave gold-wave"></div>
+
+                        <span class="flip-hint">
+                            Tap to view details ↻
+                        </span>
+
+                    </div>
+
+                    <div class="flip-card-face flip-card-back">
+
+                        <h3>
+                            Critical Findings
+                        </h3>
+
+                        <strong id="critical-issues-detail">
+                            —
+                        </strong>
+
+                        <p>
+                            Critical issues identified
+                            in your latest audit.
+                        </p>
+
+                        <a href="#audit-results">
+                            View Audit Findings →
+                        </a>
+
+                        <span class="flip-hint">
+                            Tap to flip back ↻
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- LARGE AUDIT HISTORY GRAPH -->
+
+        <section
+            class="history-panel large-history-panel"
+            id="audit-history"
         >
-            View Full Report →
-        </a>
 
-    </div>
+            <div class="history-header">
 
-</div>
+                <div>
 
+                    <h2>
+                        Audit History
+                    </h2>
 
+                    <p>
+                        Track your store's compliance and
+                        optimization performance over time.
+                    </p>
 
-    <!-- PRODUCTS SCANNED FLIP CARD -->
+                </div>
 
-    <div
-        class="stat-card products-stat flip-card"
-        id="products"
-        role="button"
-        tabindex="0"
-        aria-pressed="false"
-        aria-label="Products scanned. Tap to view product issues."
-    >
+                <div class="history-controls">
 
-        <div class="flip-card-inner">
+                    <label for="audit-history-period">
+                        Time Period
+                    </label>
 
-            <div class="flip-card-face flip-card-front">
+                    <select id="audit-history-period">
 
-                <div class="stat-icon">📦</div>
+                        <option value="1m">
+                            1 Month
+                        </option>
 
-                <strong id="products-count">—</strong>
+                        <option value="6m">
+                            6 Months
+                        </option>
 
-                <p>
-                    Products<br>
-                    Scanned
-                </p>
+                        <option value="1y">
+                            1 Year
+                        </option>
 
-                <span class="stat-caption">
-                    Store Products
-                </span>
+                        <option value="all">
+                            All Time
+                        </option>
 
-                <div class="stat-wave blue-wave"></div>
+                    </select>
 
-                <span class="flip-hint">
-                    Tap to view details ↻
-                </span>
-
-            </div>
-
-            <div class="flip-card-face flip-card-back">
-
-                <h3>Product Issues</h3>
-
-                <strong id="products-issues-count">—</strong>
-
-                <p id="products-issues-detail">
-                    Run an audit to view product findings.
-                </p>
-
-                <a href="#audit-results">
-                    View Product Findings →
-                </a>
-
-                <span class="flip-hint">
-                    Tap to flip back ↻
-                </span>
+                </div>
 
             </div>
 
-        </div>
 
-    </div>
+            <!-- HISTORY SUMMARY -->
 
+            <div class="history-chart-summary">
 
-    <!-- POLICIES CHECKED FLIP CARD -->
+                <div>
 
-    <div
-        class="stat-card policies-stat flip-card"
-        id="policies"
-        role="button"
-        tabindex="0"
-        aria-pressed="false"
-        aria-label="Policies checked. Tap to view policy issues."
-    >
+                    <span>
+                        Latest Audit Score
+                    </span>
 
-        <div class="flip-card-inner">
+                    <strong id="history-latest-score">
+                        —
+                    </strong>
 
-            <div class="flip-card-face flip-card-front">
+                </div>
 
-                <div class="stat-icon">📋</div>
+                <div>
 
-                <strong id="policies-count">—</strong>
+                    <span>
+                        Total Audits
+                    </span>
 
-                <p>
-                    Policies<br>
-                    Checked
-                </p>
+                    <strong id="history-total-audits">
+                        —
+                    </strong>
 
-                <span class="stat-caption">
-                    Store Policies
-                </span>
+                </div>
 
-                <div class="stat-wave purple-wave"></div>
+                <div>
 
-                <span class="flip-hint">
-                    Tap to view details ↻
-                </span>
+                    <span>
+                        First Audit
+                    </span>
 
-            </div>
+                    <strong id="history-first-audit">
+                        —
+                    </strong>
 
-            <div class="flip-card-face flip-card-back">
-
-                <h3>Policy Issues</h3>
-
-                <strong id="policies-issues-count">—</strong>
-
-                <p id="policies-issues-detail">
-                    Run an audit to view policy findings.
-                </p>
-
-                <a href="#audit-results">
-                    View Policy Findings →
-                </a>
-
-                <span class="flip-hint">
-                    Tap to flip back ↻
-                </span>
+                </div>
 
             </div>
 
-        </div>
 
-    </div>
+            <!-- HISTORY CHART -->
 
+            <div class="history-chart-container">
 
-    <!-- APPS REVIEWED FLIP CARD -->
-
-    <div
-        class="stat-card apps-stat flip-card"
-        id="integrations"
-        role="button"
-        tabindex="0"
-        aria-pressed="false"
-        aria-label="Integrations reviewed. Tap to view details."
-    >
-
-        <div class="flip-card-inner">
-
-            <div class="flip-card-face flip-card-front">
-
-                <div class="stat-icon">🔗</div>
-
-                <strong id="apps-count">—</strong>
-
-                <p>
-                    Apps &amp;<br>
-                    Integrations
-                </p>
-
-                <span class="stat-caption">
-                    Connected Services
-                </span>
-
-                <div class="stat-wave teal-wave"></div>
-
-                <span class="flip-hint">
-                    Tap to view details ↻
-                </span>
-
-            </div>
-
-            <div class="flip-card-face flip-card-back">
-
-                <h3>App Review</h3>
-
-                <strong>—</strong>
-
-                <p id="apps-issues-detail">
-                    App auditing isn't available in the current audit yet.
-                </p>
-
-                <span class="flip-hint">
-                    Tap to flip back ↻
-                </span>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- CRITICAL ISSUES FLIP CARD -->
-
-    <div
-        class="stat-card critical-stat flip-card"
-        id="critical"
-        role="button"
-        tabindex="0"
-        aria-pressed="false"
-        aria-label="Critical issues. Tap to view critical findings."
-    >
-
-        <div class="flip-card-inner">
-
-            <div class="flip-card-face flip-card-front">
-
-                <div class="stat-icon">★</div>
-
-                <strong id="critical-count">—</strong>
-
-                <p>
-                    Critical<br>
-                    Issues
-                </p>
-
-                <span
-                    class="stat-caption"
-                    id="critical-message"
+                <svg
+                    id="audit-history-large-chart"
+                    viewBox="0 0 900 300"
+                    role="img"
+                    aria-label="Historical Auditly Pro store health scores"
                 >
-                    Awaiting Audit
-                </span>
-
-                <div class="stat-wave gold-wave"></div>
-
-                <span class="flip-hint">
-                    Tap to view details ↻
-                </span>
+                </svg>
 
             </div>
 
-            <div class="flip-card-face flip-card-back">
 
-                <h3>Critical Findings</h3>
+            <p
+                id="audit-history-large-status"
+                class="history-chart-status"
+            >
+                Loading audit history...
+            </p>
 
-                <strong id="critical-issues-detail">—</strong>
-
-                <p>
-                    Critical issues identified in your latest audit.
-                </p>
-
-                <a href="#audit-results">
-                    View Audit Findings →
-                </a>
-
-                <span class="flip-hint">
-                    Tap to flip back ↻
-                </span>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
+        </section>
 
 
         <!-- LOWER DASHBOARD -->
-                
-<!-- LARGE AUDIT HISTORY GRAPH -->
-
-<section class="history-panel large-history-panel">
-
-    <div class="history-header">
-
-        <div>
-            <h2>Audit History</h2>
-
-            <p>
-                Track your store's compliance and optimization
-                performance over time.
-            </p>
-        </div>
-
-        <div class="history-controls">
-
-            <label for="audit-history-period">
-                Time Period
-            </label>
-
-            <select id="audit-history-period">
-
-                <option value="1m">1 Month</option>
-
-                <option value="6m">6 Months</option>
-
-                <option value="1y">1 Year</option>
-
-                <option value="all">All Time</option>
-
-            </select>
-
-        </div>
-
-    </div>
-
-    <div class="history-chart-summary">
-
-        <div>
-            <span>Latest Audit Score</span>
-            <strong id="history-latest-score">—</strong>
-        </div>
-
-        <div>
-            <span>Total Audits</span>
-            <strong id="history-total-audits">—</strong>
-        </div>
-
-        <div>
-            <span>First Audit</span>
-            <strong id="history-first-audit">—</strong>
-        </div>
-
-    </div>
-
-    <div class="history-chart-container">
-
-        <svg
-            id="audit-history-large-chart"
-            viewBox="0 0 900 300"
-            role="img"
-            aria-label="Historical Auditly Pro store health scores"
-        >
-        </svg>
-
-    </div>
-
-    <p
-        id="audit-history-large-status"
-        class="history-chart-status"
-    >
-        Loading audit history...
-    </p>
-
-</section>
-
 
         <section class="lower-grid">
-
-            <!-- AUDIT PERFORMANCE -->
-
-            <div
-                class="dashboard-panel performance-panel"
-                id="audit-history"
-            >
-
-                <div class="panel-heading">
-
-                    <h2>
-                        <span class="heading-icon">▥</span>
-                        Audit Performance
-                    </h2>
-
-                    <span class="scan-selector">
-                        Last 6 Scans
-                        <span>⌄</span>
-                    </span>
-
-                </div>
-
-                <div class="chart-container">
-
-                    <div class="chart-y-labels">
-                        <span>100</span>
-                        <span>75</span>
-                        <span>50</span>
-                    </div>
-
-                    <div class="chart-area">
-
-                        <svg
-                            id="audit-chart"
-                            viewBox="0 0 420 160"
-                            preserveAspectRatio="none"
-                            role="img"
-                            aria-label="Audit performance history"
-                        >
-
-                            <line
-                                x1="0"
-                                y1="15"
-                                x2="420"
-                                y2="15"
-                                class="chart-grid-line"
-                            />
-
-                            <line
-                                x1="0"
-                                y1="75"
-                                x2="420"
-                                y2="75"
-                                class="chart-grid-line"
-                            />
-
-                            <line
-                                x1="0"
-                                y1="135"
-                                x2="420"
-                                y2="135"
-                                class="chart-grid-line"
-                            />
-
-                            <text
-                                x="210"
-                                y="85"
-                                text-anchor="middle"
-                                class="chart-empty-label"
-                            >
-                                Run audits to build your history
-                            </text>
-
-                        </svg>
-
-                        <div
-                            class="chart-score"
-                            id="chart-score"
-                        ></div>
-
-                    </div>
-
-                </div>
-
-                <div
 
 
             <!-- RECOMMENDATIONS -->
@@ -894,7 +761,9 @@
                 </div>
 
                 <div class="promotion-shield">
+
                     <span>✓</span>
+
                 </div>
 
             </div>
@@ -906,9 +775,14 @@
 
         <section class="system-details">
 
+
+            <!-- SHOPIFY CONNECTION -->
+
             <div class="dashboard-panel">
 
-                <h2>Shopify Connection</h2>
+                <h2>
+                    Shopify Connection
+                </h2>
 
                 <div id="connect-status">
                     Checking connection...
@@ -924,9 +798,14 @@
 
             </div>
 
+
+            <!-- COMPLIANCE AVAILABILITY -->
+
             <div class="dashboard-panel">
 
-                <h2>Compliance Audit Availability</h2>
+                <h2>
+                    Compliance Audit Availability
+                </h2>
 
                 <div id="compliance-status">
                     Checking compliance audit availability...
@@ -944,7 +823,9 @@
             id="audit-results-panel"
         >
 
-            <h2>Full Audit Results</h2>
+            <h2>
+                Full Audit Results
+            </h2>
 
             <div id="audit-results">
 
@@ -953,6 +834,14 @@
             </div>
 
         </section>
+
+
+        <!-- LEGACY CHART SCORE COMPATIBILITY -->
+
+        <div
+            id="chart-score"
+            hidden
+        ></div>
 
 
         <!-- SETTINGS AND SUPPORT ANCHORS -->
@@ -965,29 +854,30 @@
         <div
             id="support"
             class="section-anchor"
-        ></div>
+                    >
+        <h2>Settings</h2>
+    </section>
 
+    <section
+        id="support"
+        class="section-anchor"
+    >
+        <h2>Support</h2>
+    </section>
 
-        <!-- FOOTER -->
+    <!-- FOOTER -->
 
-        <footer class="dashboard-footer">
+    <footer class="dashboard-footer">
+        <p>© 2026 Auditly Pro</p>
+    </footer>
 
-            © 2026 Auditly Pro
+    <!-- DASHBOARD JAVASCRIPT -->
 
-        </footer>
-
-    </main>
-
-</div>
-
-
-<!-- DASHBOARD JAVASCRIPT -->
-
-<script
-    src="/js/dashboard.js"
-    defer
-></script>
+    <script
+        src="/js/dashboard.js"
+        defer
+    ></script>
 
 </body>
-
-</html>
+        </html>
+   
